@@ -55,15 +55,15 @@ INSERT INTO `npc_spellclick_spells` (`npc_entry`, `spell_id`, `cast_flags`, `use
 -- Helm action bar: Full Sail, Half Sail, Furl Sails (seamless_ship_spells.sql).
 DELETE FROM `creature_template_spell` WHERE `CreatureID` BETWEEN 9610000 AND 9610008;
 INSERT INTO `creature_template_spell` (`CreatureID`, `Index`, `Spell`, `VerifiedBuild`) VALUES
-(9610000, 0, 962003, 0), (9610000, 1, 962002, 0), (9610000, 2, 962001, 0),
-(9610001, 0, 962003, 0), (9610001, 1, 962002, 0), (9610001, 2, 962001, 0),
-(9610002, 0, 962003, 0), (9610002, 1, 962002, 0), (9610002, 2, 962001, 0),
-(9610003, 0, 962003, 0), (9610003, 1, 962002, 0), (9610003, 2, 962001, 0),
-(9610004, 0, 962003, 0), (9610004, 1, 962002, 0), (9610004, 2, 962001, 0),
-(9610005, 0, 962003, 0), (9610005, 1, 962002, 0), (9610005, 2, 962001, 0),
-(9610006, 0, 962003, 0), (9610006, 1, 962002, 0), (9610006, 2, 962001, 0),
-(9610007, 0, 962003, 0), (9610007, 1, 962002, 0), (9610007, 2, 962001, 0),
-(9610008, 0, 962003, 0), (9610008, 1, 962002, 0), (9610008, 2, 962001, 0);
+(9610000, 0, 963003, 0), (9610000, 1, 963002, 0), (9610000, 2, 963001, 0),
+(9610001, 0, 963003, 0), (9610001, 1, 963002, 0), (9610001, 2, 963001, 0),
+(9610002, 0, 963003, 0), (9610002, 1, 963002, 0), (9610002, 2, 963001, 0),
+(9610003, 0, 963003, 0), (9610003, 1, 963002, 0), (9610003, 2, 963001, 0),
+(9610004, 0, 963003, 0), (9610004, 1, 963002, 0), (9610004, 2, 963001, 0),
+(9610005, 0, 963003, 0), (9610005, 1, 963002, 0), (9610005, 2, 963001, 0),
+(9610006, 0, 963003, 0), (9610006, 1, 963002, 0), (9610006, 2, 963001, 0),
+(9610007, 0, 963003, 0), (9610007, 1, 963002, 0), (9610007, 2, 963001, 0),
+(9610008, 0, 963003, 0), (9610008, 1, 963002, 0), (9610008, 2, 963001, 0);
 
 -- Shipwright (a copy of dockmaster Leesha Tannerby, 26548), gossip in npc_seamless_shipwright.
 DELETE FROM `creature_template` WHERE `entry` = 9610100;
@@ -102,7 +102,7 @@ DELETE FROM `item_template` WHERE `entry` = 961050;
 DROP TEMPORARY TABLE IF EXISTS `seamless_whistle_tmp`;
 CREATE TEMPORARY TABLE `seamless_whistle_tmp` AS SELECT * FROM `item_template` WHERE `entry` = 31350;
 UPDATE `seamless_whistle_tmp` SET `entry` = 961050, `class` = 15, `subclass` = 0, `name` = 'Ship''s Whistle',
-    `bonding` = 1, `spellid_1` = 962004, `spellcharges_1` = 0, `spellcooldown_1` = -1,
+    `bonding` = 1, `spellid_1` = 963004, `spellcharges_1` = 0, `spellcooldown_1` = -1,
     `description` = 'Calls your ship to you in deep water or at a dock. Use again to send it away.',
     `ScriptName` = 'item_seamless_ship_whistle', `VerifiedBuild` = 0;
 INSERT INTO `item_template` SELECT * FROM `seamless_whistle_tmp`;

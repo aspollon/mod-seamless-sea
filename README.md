@@ -36,8 +36,10 @@ inventory (the ship's hold takes items from bags only).
 - Esteria's core is AzerothCore with its own changes; the SQL may name a column the CoA database lacks. The first
   server start tells.
 
-- Map IDs 1460-1471, spells 962001-962020, creatures 9610000-9610100, items 961050-961052, vehicles 914600-914625,
-  achievements 9700-9739 and displays 3630001-3630005 against the CoA client and world database.
+- Checked against the CoA client (Dec 2026): map IDs 1460-1471, items, vehicles and displays are free. Esteria's ship
+  spells 962001-962021 and achievements 9700-9739 are CoA's own there (item set bonuses, Realm First!), so here they are
+  963001-963021 and 9900-9939. Creatures 9610000-9610100 and the spawn GUIDs still to be checked against the CoA world
+  database.
 
 ## Following Esteria
 

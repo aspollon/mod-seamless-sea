@@ -1,11 +1,11 @@
 """Ship spells and the Ship's Whistle item for the client registry overlay and the server.
 
 The sail settings are vehicle action-bar spells (creature_template_spell of every hull, seamless_ships.sql):
-  962001 Furl Sails  aura: speed -100%, removes Half Sail
-  962002 Half Sail   aura: speed -50%, removes Furl Sails
-  962003 Full Sail   removes both
-  962004 Ship's Whistle: the item's on-use spell; never cast (item_seamless_ship_whistle handles the use)
-  962021 Ship Hearth: reusable return to the deployed deck (item_seamless_ship_hearth, item 961053).
+  963001 Furl Sails  aura: speed -100%, removes Half Sail
+  963002 Half Sail   aura: speed -50%, removes Furl Sails
+  963003 Full Sail   removes both
+  963004 Ship's Whistle: the item's on-use spell; never cast (item_seamless_ship_whistle handles the use)
+  963021 Ship Hearth: reusable return to the deployed deck (item_seamless_ship_hearth, item 961053).
 Item 961050 Ship's Whistle gets an Item.dbc row so the client shows its icon before the item cache fills.
 
 New client rows go to a copy of the current registry overlay (Data/Retail/RetailCasc.ini tables=); the client adds
@@ -32,7 +32,7 @@ lib = m.lib
 RETAIL = m.CLIENT_DATA / "Retail"
 INI = RETAIL / "RetailCasc.ini"
 SQL_FILE = m.HERE.parent / "data" / "sql" / "db-world" / "seamless_ship_spells.sql"
-HEARTH_ITEM, HEARTH_DISPLAY, HEARTH_SPELL = 961053, 6418, 962021
+HEARTH_ITEM, HEARTH_DISPLAY, HEARTH_SPELL = 961053, 6418, 963021
 WHISTLE_ITEM = 961050   # client item ids above ~5M fail to load (registry Item.dbc)
 WHISTLE_DISPLAY = 30959  # the orphan / Huffer's whistle
 NAME_MASK = 16712190     # the stock Name/Description Lang_Mask
@@ -47,7 +47,7 @@ TARGET_UNIT_CASTER = 1
 INSTANT, INFINITE, SELF_RANGE = 1, 21, 1
 ICON_TURTLE, ICON_GALE, ICON_WINDFURY = 1588, 2837, 1397
 
-FURL, HALF, FULL, WHISTLE_SPELL = 962001, 962002, 962003, 962004
+FURL, HALF, FULL, WHISTLE_SPELL = 963001, 963002, 963003, 963004
 
 # (id, name, icon, description, aura tooltip, effects as (effect, aura, base points, trigger spell))
 SPELLS = [

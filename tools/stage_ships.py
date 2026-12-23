@@ -160,26 +160,26 @@ class Spell(NamedTuple):
 
 
 SPELLS = [
-    Spell(962005, DONOR_SHOT, "Ship's Hold", 202, "Open the ship's hold: stow and take cargo, patch the hull, "
+    Spell(963005, DONOR_SHOT, "Ship's Hold", 202, "Open the ship's hold: stow and take cargo, patch the hull, "
           "salvage wreckage and strike or fly your colours.", recovery=1000, target=TARGET_UNIT_CASTER,
           range=RANGE_SELF),
-    Spell(962010, DONOR_SHOT, "Aimed Cannon", 3761, "Fire a built-in hull gun at your target. Ships without hull guns use the nearest unmanned cannon.", recovery=3000),
-    Spell(962011, DONOR_SHOT, "Broadside", 5796, "Fire built-in guns and unmanned cannons at targets off either side within 100 yards.",
+    Spell(963010, DONOR_SHOT, "Aimed Cannon", 3761, "Fire a built-in hull gun at your target. Ships without hull guns use the nearest unmanned cannon.", recovery=3000),
+    Spell(963011, DONOR_SHOT, "Broadside", 5796, "Fire built-in guns and unmanned cannons at targets off either side within 100 yards.",
           recovery=12000, target=TARGET_UNIT_CASTER, range=RANGE_SELF),
-    Spell(962012, DONOR_SHOT, "Chain Shot", 1696, "Fire chained balls into the target's rigging: half damage and "
+    Spell(963012, DONOR_SHOT, "Chain Shot", 1696, "Fire chained balls into the target's rigging: half damage and "
           "slows it by 50% for 8 sec.", recovery=15000),
-    Spell(962013, DONOR_AURA, "Chained", 1696, "Rigging fouled by chain shot.", "Speed reduced by 50%.",
+    Spell(963013, DONOR_AURA, "Chained", 1696, "Rigging fouled by chain shot.", "Speed reduced by 50%.",
           target=TARGET_UNIT_TARGET_ENEMY, aura=MOD_DECREASE_SPEED, points=-50, duration=EIGHT_SECONDS),
-    Spell(962014, DONOR_AURA, "Ship's Colours", 3390, "This ship flies its colours: open to ship combat.",
+    Spell(963014, DONOR_AURA, "Ship's Colours", 3390, "This ship flies its colours: open to ship combat.",
           "Open to ship combat.", target=TARGET_UNIT_CASTER, range=RANGE_SELF, aura=AURA_DUMMY, duration=INFINITE),
-    Spell(962015, DONOR_SHOT, "Pirate Shot", 5826, "A pirate gun's shot."),
-    Spell(962016, DONOR_AURA, "Rigging", 2837, "Upgraded rigging.", "Speed increased by $s1%.",
+    Spell(963015, DONOR_SHOT, "Pirate Shot", 5826, "A pirate gun's shot."),
+    Spell(963016, DONOR_AURA, "Rigging", 2837, "Upgraded rigging.", "Speed increased by $s1%.",
           target=TARGET_UNIT_CASTER, range=RANGE_SELF, aura=MOD_INCREASE_SPEED, points=5, duration=INFINITE),
-    Spell(962017, DONOR_SHOT, "Fire Cannon", 3761, "Fire this cannon at your target.", recovery=2500),
-    Spell(962018, DONOR_SHOT, "Grapeshot", 2147, "A spread of shot: hits everything within 10 yards of the target, "
+    Spell(963017, DONOR_SHOT, "Fire Cannon", 3761, "Fire this cannon at your target.", recovery=2500),
+    Spell(963018, DONOR_SHOT, "Grapeshot", 2147, "A spread of shot: hits everything within 10 yards of the target, "
           "cutting through crews and sea creatures.", recovery=10000),
-    Spell(962019, DONOR_CLICK, "Board", 332, "Board the ship.", range=RANGE_SELF),
-    Spell(962020, DONOR_SHOT, "Cannon Shot", 3761, "A broadside cannon's shot."),
+    Spell(963019, DONOR_CLICK, "Board", 332, "Board the ship.", range=RANGE_SELF),
+    Spell(963020, DONOR_SHOT, "Cannon Shot", 3761, "A broadside cannon's shot."),
 ]
 
 
@@ -203,9 +203,9 @@ def spell_row(db: lib.Dbc, donor: list[int], s: Spell) -> list[int]:
         row[DURATION], row[VISUAL] = s.duration, 0
     else:
         row[EFFECT], row[AURA], row[DIE], row[BASE_POINTS], row[DURATION] = DUMMY, 0, 0, 0, 0
-        if s.id in (962012, 962017, 962018, 962020):
-            row[VISUAL] = 962020
-        elif s.id == 962010 or s.donor != DONOR_SHOT or s.target == TARGET_UNIT_CASTER:
+        if s.id in (963012, 963017, 963018, 963020):
+            row[VISUAL] = 963020
+        elif s.id == 963010 or s.donor != DONOR_SHOT or s.target == TARGET_UNIT_CASTER:
             row[VISUAL], row[SPEED] = 0, 0  # only aimed shots keep the cannon-ball missile
     row[DAMAGE_MULT:DAMAGE_MULT + 3] = [f2u(1.0)] * 3
     lib.set_loc(db, row, NAME_F, s.name, MASK)
@@ -222,49 +222,49 @@ def spell_rows(db: lib.Dbc, donors: lib.Dbc) -> list[list[int]]:
 # ------------------------------------------------------------------------------------------------ achievements
 # id, supercedes, title, description, points, icon, title reward  (ids match the enum in src/SeamlessShips.cpp)
 ACHIEVEMENTS = [
-    (9700, 0, "Sea Legs", "Whistle up a ship of your own.", 10, 580, 0),
-    (9701, 0, "Longboat Captain", "Buy a Longboat at a Shipwright.", 10, 2759, 0),
-    (9702, 9701, "Sloop Captain", "Buy a Sloop at a Shipwright.", 10, 2759, 0),
-    (9703, 9702, "Tier IV Captain", "Unlock Tier IV hulls at a Shipwright.", 20, 2759, 0),
-    (9704, 9703, "Tier V Captain", "Unlock Tier V hulls at a Shipwright.", 25, 2759, 0),
-    (9705, 0, "Shipshape Collection", "Sail every hull a Shipwright builds.", 25, 2578, 0),
-    (9706, 0, "Weighing Anchor", "Sail 1,000 yards.", 5, 580, 0),
-    (9707, 9706, "Coastal Hopper", "Sail 10,000 yards.", 10, 580, 0),
-    (9708, 9707, "Blue Water Sailor", "Sail 50,000 yards.", 10, 2578, 0),
-    (9709, 9708, "Old Salt", "Sail 100,000 yards.", 20, 2578, 0),
-    (9710, 9709, "Ocean Crosser", "Sail 500,000 yards.", 25, 2759, 0),
-    (9711, 9710, "Circumnavigator", "Sail 1,000,000 yards.", 50, 2759, 180),
-    (9712, 0, "The Seven Seas", "Sail seven of the open seas.", 20, 2578, 0),
-    (9713, 0, "Chart Maker", "Sail from one sea into the next 100 times.", 10, 2759, 0),
-    (9714, 0, "Ferryman", "Sail 10,000 yards with a passenger aboard.", 10, 4145, 0),
-    (9715, 0, "All Hands on Deck", "Sail with every seat of your ship taken.", 10, 4145, 0),
-    (9716, 0, "Laden to the Gunwales", "Fill your ship's hold.", 10, 2764, 0),
-    (9717, 0, "Refit", "Buy a ship upgrade.", 5, 2764, 0),
-    (9718, 9717, "Master Shipwright", "Raise one upgrade of a hull to its highest rank.", 10, 2764, 0),
-    (9719, 9718, "Pride of the Fleet", "Raise every Tier V hull upgrade to its highest rank.", 25, 2764, 0),
-    (9720, 0, "Run Out the Guns", "Mount a cannon on your ship.", 5, 3761, 0),
-    (9721, 9720, "Ship of the Line", "Mount six cannons on a Tier V ship.", 20, 3761, 0),
-    (9722, 0, "Gunner's Mate", "Fire 100 shots from your ship.", 5, 3761, 0),
-    (9723, 0, "Master Gunner", "Fire 500 shots from cannons on other captains' ships.", 10, 351, 0),
-    (9724, 9722, "Thunder of the Guns", "Fire 5,000 shots from your ship.", 25, 5796, 0),
-    (9725, 0, "Shot and Shell", "Kill 50 creatures with cannon fire.", 10, 2147, 0),
-    (9726, 9725, "Broadside Butcher", "Kill 500 creatures with cannon fire.", 20, 2147, 0),
-    (9727, 0, "Pirate Hunter", "Sink a pirate ship.", 10, 5826, 0),
-    (9728, 9727, "Scourge of Pirates", "Sink 10 pirate ships.", 10, 5826, 0),
-    (9729, 9728, "Bane of the Black Flag", "Sink 50 pirate ships.", 20, 5826, 0),
-    (9730, 9729, "Terror of the Seas", "Sink 250 pirate ships.", 50, 5826, 181),
-    (9731, 0, "Pieces of Eight", "Loot 100 Pirate Doubloons.", 10, 3328, 0),
-    (9732, 0, "Patch and Pray", "Patch your hull with timber 25 times.", 10, 2764, 0),
-    (9733, 0, "Show Your Colours", "Open your ship to ship combat.", 5, 3390, 0),
-    (9734, 0, "First Blood at Sea", "Sink another player's ship.", 10, 3390, 0),
-    (9735, 9734, "Privateer", "Sink 10 players' ships.", 20, 3390, 0),
-    (9736, 9735, "The Dread Pirate", "Sink 100 players' ships.", 50, 3390, 182),
-    (9737, 0, "Davy Jones' Locker", "Have your ship sunk.", 5, 1696, 0),
-    (9738, 0, "Salvage Rights", "Salvage cargo from a wreck.", 10, 202, 0),
-    (9739, 0, "Admiral", "Complete Tier V Captain, Old Salt, The Seven Seas, Bane of the Black Flag, Thunder of the "
+    (9900, 0, "Sea Legs", "Whistle up a ship of your own.", 10, 580, 0),
+    (9901, 0, "Longboat Captain", "Buy a Longboat at a Shipwright.", 10, 2759, 0),
+    (9902, 9901, "Sloop Captain", "Buy a Sloop at a Shipwright.", 10, 2759, 0),
+    (9903, 9902, "Tier IV Captain", "Unlock Tier IV hulls at a Shipwright.", 20, 2759, 0),
+    (9904, 9903, "Tier V Captain", "Unlock Tier V hulls at a Shipwright.", 25, 2759, 0),
+    (9905, 0, "Shipshape Collection", "Sail every hull a Shipwright builds.", 25, 2578, 0),
+    (9906, 0, "Weighing Anchor", "Sail 1,000 yards.", 5, 580, 0),
+    (9907, 9906, "Coastal Hopper", "Sail 10,000 yards.", 10, 580, 0),
+    (9908, 9907, "Blue Water Sailor", "Sail 50,000 yards.", 10, 2578, 0),
+    (9909, 9908, "Old Salt", "Sail 100,000 yards.", 20, 2578, 0),
+    (9910, 9909, "Ocean Crosser", "Sail 500,000 yards.", 25, 2759, 0),
+    (9911, 9910, "Circumnavigator", "Sail 1,000,000 yards.", 50, 2759, 180),
+    (9912, 0, "The Seven Seas", "Sail seven of the open seas.", 20, 2578, 0),
+    (9913, 0, "Chart Maker", "Sail from one sea into the next 100 times.", 10, 2759, 0),
+    (9914, 0, "Ferryman", "Sail 10,000 yards with a passenger aboard.", 10, 4145, 0),
+    (9915, 0, "All Hands on Deck", "Sail with every seat of your ship taken.", 10, 4145, 0),
+    (9916, 0, "Laden to the Gunwales", "Fill your ship's hold.", 10, 2764, 0),
+    (9917, 0, "Refit", "Buy a ship upgrade.", 5, 2764, 0),
+    (9918, 9917, "Master Shipwright", "Raise one upgrade of a hull to its highest rank.", 10, 2764, 0),
+    (9919, 9918, "Pride of the Fleet", "Raise every Tier V hull upgrade to its highest rank.", 25, 2764, 0),
+    (9920, 0, "Run Out the Guns", "Mount a cannon on your ship.", 5, 3761, 0),
+    (9921, 9920, "Ship of the Line", "Mount six cannons on a Tier V ship.", 20, 3761, 0),
+    (9922, 0, "Gunner's Mate", "Fire 100 shots from your ship.", 5, 3761, 0),
+    (9923, 0, "Master Gunner", "Fire 500 shots from cannons on other captains' ships.", 10, 351, 0),
+    (9924, 9922, "Thunder of the Guns", "Fire 5,000 shots from your ship.", 25, 5796, 0),
+    (9925, 0, "Shot and Shell", "Kill 50 creatures with cannon fire.", 10, 2147, 0),
+    (9926, 9925, "Broadside Butcher", "Kill 500 creatures with cannon fire.", 20, 2147, 0),
+    (9927, 0, "Pirate Hunter", "Sink a pirate ship.", 10, 5826, 0),
+    (9928, 9927, "Scourge of Pirates", "Sink 10 pirate ships.", 10, 5826, 0),
+    (9929, 9928, "Bane of the Black Flag", "Sink 50 pirate ships.", 20, 5826, 0),
+    (9930, 9929, "Terror of the Seas", "Sink 250 pirate ships.", 50, 5826, 181),
+    (9931, 0, "Pieces of Eight", "Loot 100 Pirate Doubloons.", 10, 3328, 0),
+    (9932, 0, "Patch and Pray", "Patch your hull with timber 25 times.", 10, 2764, 0),
+    (9933, 0, "Show Your Colours", "Open your ship to ship combat.", 5, 3390, 0),
+    (9934, 0, "First Blood at Sea", "Sink another player's ship.", 10, 3390, 0),
+    (9935, 9934, "Privateer", "Sink 10 players' ships.", 20, 3390, 0),
+    (9936, 9935, "The Dread Pirate", "Sink 100 players' ships.", 50, 3390, 182),
+    (9937, 0, "Davy Jones' Locker", "Have your ship sunk.", 5, 1696, 0),
+    (9938, 0, "Salvage Rights", "Salvage cargo from a wreck.", 10, 202, 0),
+    (9939, 0, "Admiral", "Complete Tier V Captain, Old Salt, The Seven Seas, Bane of the Black Flag, Thunder of the "
      "Guns, Pride of the Fleet and Privateer.", 50, 4145, 183),
 ]
-assert [a[0] for a in ACHIEVEMENTS] == list(range(9700, 9740))
+assert [a[0] for a in ACHIEVEMENTS] == list(range(9900, 9740))
 
 
 def achievement_rows(db: lib.Dbc) -> list[list[int]]:
@@ -514,7 +514,7 @@ def cannon_visual(table: lib.Dbc) -> list[int]:
     # Keep the shared donor intact. Only mounted shots use the brass cannon's forward attachment.
     row = list(table.get(14789))
     # Raw attachment IDs, with no randomized gunship motion script.
-    row[0], row[8], row[10], row[16], row[21] = 962020, 5073, 19, 20, 0
+    row[0], row[8], row[10], row[16], row[21] = 963020, 5073, 19, 20, 0
     row[13] |= 0x200
     return row
 

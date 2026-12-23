@@ -15,7 +15,7 @@
  *   the attackers may salvage for WreckLifeSec; nothing spills to pirates.
  * - Pirate ships come for captains of armed ships at sea; sinking one pays timber, doubloons and gold to every crew
  *   that hit it.
- * - Sailing achievements (category 15302, ids 9700-9739): completed by this module (no criteria), progress in
+ * - Sailing achievements (category 15302, ids 9900-9939): completed by this module (no criteria), progress in
  *   `seamless_ship_stats`. Client and server data: tools/stage_ships.py.
  */
 
@@ -78,20 +78,20 @@ namespace
 
     enum Spells : uint32
     {
-        SPELL_FURL_SAILS   = 962001,
-        SPELL_FULL_SAIL    = 962003,
-        SPELL_SHIPS_HOLD   = 962005,
-        SPELL_BOW_CHASER   = 962010,
-        SPELL_BROADSIDE    = 962011,
-        SPELL_CHAIN_SHOT   = 962012,
-        SPELL_CHAINED      = 962013, // the chain shot's snare
-        SPELL_COLORS       = 962014, // open to ship combat
-        SPELL_PIRATE_SHOT  = 962015,
-        SPELL_RIGGING      = 962016, // Rigging upgrade: run speed
-        SPELL_FIRE_CANNON  = 962017,
-        SPELL_GRAPESHOT    = 962018,
-        SPELL_BOARD        = 962019, // click spell of hulls and cannon mounts
-        SPELL_CANNON_SHOT  = 962020  // one broadside cannon's shot
+        SPELL_FURL_SAILS   = 963001,
+        SPELL_FULL_SAIL    = 963003,
+        SPELL_SHIPS_HOLD   = 963005,
+        SPELL_BOW_CHASER   = 963010,
+        SPELL_BROADSIDE    = 963011,
+        SPELL_CHAIN_SHOT   = 963012,
+        SPELL_CHAINED      = 963013, // the chain shot's snare
+        SPELL_COLORS       = 963014, // open to ship combat
+        SPELL_PIRATE_SHOT  = 963015,
+        SPELL_RIGGING      = 963016, // Rigging upgrade: run speed
+        SPELL_FIRE_CANNON  = 963017,
+        SPELL_GRAPESHOT    = 963018,
+        SPELL_BOARD        = 963019, // click spell of hulls and cannon mounts
+        SPELL_CANNON_SHOT  = 963020  // one broadside cannon's shot
     };
 
     constexpr uint32 ShipwrightText = 9610100;
@@ -172,7 +172,7 @@ namespace
 
     enum Achievement : uint32
     {
-        ACH_SEA_LEGS = 9700, ACH_LONGBOAT, ACH_SLOOP, ACH_FRIGATE, ACH_GALLEON, ACH_EVERY_HULL,
+        ACH_SEA_LEGS = 9900, ACH_LONGBOAT, ACH_SLOOP, ACH_FRIGATE, ACH_GALLEON, ACH_EVERY_HULL,
         ACH_YARDS_1K, ACH_YARDS_10K, ACH_YARDS_50K, ACH_YARDS_100K, ACH_YARDS_500K, ACH_YARDS_1M,
         ACH_SEVEN_SEAS, ACH_CROSSINGS, ACH_FERRYMAN, ACH_FULL_CREW, ACH_FULL_HOLD,
         ACH_FIRST_UPGRADE, ACH_MAX_TRACK, ACH_PRIDE_OF_FLEET, ACH_FIRST_CANNON, ACH_SIX_CANNONS,
@@ -181,7 +181,7 @@ namespace
         ACH_COLORS, ACH_SINK_1, ACH_SINK_10, ACH_SINK_100, ACH_SUNK, ACH_SALVAGER, ACH_ADMIRAL
     };
 
-    static_assert(ACH_ADMIRAL == 9739, "achievement ids must match tools/stage_ships.py");
+    static_assert(ACH_ADMIRAL == 9939, "achievement ids must match tools/stage_ships.py");
 
     // Stat thresholds (stat, value, achievement).
     struct Threshold

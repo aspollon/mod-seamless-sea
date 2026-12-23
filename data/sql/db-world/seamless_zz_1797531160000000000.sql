@@ -1,8 +1,8 @@
 -- Match Hearthstone's 10-second cast and ordinary movement/damage interrupts.
-UPDATE `spell_dbc` SET `CastingTimeIndex`=7, `InterruptFlags`=31 WHERE `ID`=962021;
-UPDATE `item_template` SET `ScriptName`='' WHERE `entry`=961053 AND `spellid_1`=962021;
-DELETE FROM `spell_script_names` WHERE `spell_id`=962021 AND `ScriptName`='spell_seamless_ship_hearth';
-INSERT INTO `spell_script_names` (`spell_id`,`ScriptName`) VALUES (962021,'spell_seamless_ship_hearth');
+UPDATE `spell_dbc` SET `CastingTimeIndex`=7, `InterruptFlags`=31 WHERE `ID`=963021;
+UPDATE `item_template` SET `ScriptName`='' WHERE `entry`=961053 AND `spellid_1`=963021;
+DELETE FROM `spell_script_names` WHERE `spell_id`=963021 AND `ScriptName`='spell_seamless_ship_hearth';
+INSERT INTO `spell_script_names` (`spell_id`,`ScriptName`) VALUES (963021,'spell_seamless_ship_hearth');
 
 -- Great Sea. Retain the ordinary skill, seasonal catches and junk rules.
 DELETE FROM `skill_fishing_base_level` WHERE `entry`=214;
