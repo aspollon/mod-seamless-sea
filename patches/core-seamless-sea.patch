@@ -1,0 +1,599 @@
+diff --git a/src/server/game/Entities/Object/Object.cpp b/src/server/game/Entities/Object/Object.cpp
+index a68f39612..6e3d588c2 100644
+--- a/src/server/game/Entities/Object/Object.cpp
++++ b/src/server/game/Entities/Object/Object.cpp
+@@ -2217,6 +2217,27 @@ void WorldObject::SetMap(Map* map)
+     sScriptMgr->OnWorldObjectSetMap(this, map);
+ }
+ 
++void WorldObject::SeamlessLeaveMap()
++{
++    RemoveFromMapVisibilityOverrideContainers();
++}
++
++void WorldObject::SeamlessSetMap(Map* map)
++{
++    m_currMap = map;
++    m_mapId = map->GetId();
++    m_InstanceId = map->GetInstanceId();
++}
++
++void WorldObject::SeamlessJoinedMap()
++{
++    UpdatePositionData();
++
++    // far-visible objects rejoin through Map::AddToGrid, like AddToMap
++    if (IsZoneWideVisible())
++        GetMap()->AddWorldObjectToZoneWideVisibleMap(_zoneId, this);
++}
++
+ void WorldObject::ResetMap()
+ {
+     ASSERT(m_currMap);
+diff --git a/src/server/game/Entities/Object/Object.h b/src/server/game/Entities/Object/Object.h
+index abd62d2aa..e56f76a3a 100644
+--- a/src/server/game/Entities/Object/Object.h
++++ b/src/server/game/Entities/Object/Object.h
+@@ -628,6 +628,10 @@ public:
+ 
+     virtual void SetMap(Map* map);
+     virtual void ResetMap();
++    // Map::SeamlessTransfer only: switch map while staying in world
++    void SeamlessLeaveMap();
++    void SeamlessSetMap(Map* map);
++    void SeamlessJoinedMap();
+     [[nodiscard]] Map* GetMap() const { ASSERT(m_currMap); return m_currMap; }
+     [[nodiscard]] Map* FindMap() const { return m_currMap; }
+     //used to check all object's GetMap() calls when object is not in world!
+diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
+index 1409a4922..08464fbd5 100644
+--- a/src/server/game/Entities/Unit/Unit.cpp
++++ b/src/server/game/Entities/Unit/Unit.cpp
+@@ -80,6 +80,7 @@
+ #include "UpdateFields.h"
+ #include "Util.h"
+ #include "Vehicle.h"
++#include "VehicleRules.h"
+ #include "World.h"
+ #include "WorldPacket.h"
+ #include <algorithm>
+@@ -1203,6 +1204,12 @@ uint32 Unit::DealDamage(Unit* attacker, Unit* victim, uint32 damage, CleanDamage
+                         Spell const* damageSpell /*= nullptr*/,
+                         std::optional<uint32>* scriptHealthLeechDamage)
+ {
++    // a scripted vessel only takes the hit its rules allow (mod-seamless-sea ships)
++    if (victim->IsCreature())
++        if (auto* rules = victim->CustomData.Get<VehicleRules>("VehicleRules"); rules && rules->restrictedDamage &&
++            (!spellProto || rules->allowedHit != spellProto || damagetype != SPELL_DIRECT_DAMAGE))
++            return 0;
++
+     uint32 const preHookDamage = damage;
+     std::optional<uint32> resolvedScriptHealthLeechDamage;
+     damage = sScriptMgr->DealDamage(attacker, victim, damage, damagetype,
+@@ -16030,8 +16037,13 @@ namespace
+     }
+ }
+ 
+-void Unit::Kill(Unit* killer, Unit* victim, bool durabilityLoss, WeaponAttackType attackType, SpellInfo const* /*spellProto*/, Spell const* /*spell*/ /*= nullptr*/)
++void Unit::Kill(Unit* killer, Unit* victim, bool durabilityLoss, WeaponAttackType attackType, SpellInfo const* spellProto, Spell const* /*spell*/ /*= nullptr*/)
+ {
++    if (victim->IsCreature() && killer != victim)
++        if (auto* rules = victim->CustomData.Get<VehicleRules>("VehicleRules"); rules && rules->restrictedDamage &&
++            (!spellProto || rules->allowedHit != spellProto))
++            return;
++
+     // Prevent killing unit twice (and giving reward from kill twice)
+     if (!victim->GetHealth())
+         return;
+@@ -17152,6 +17164,13 @@ TransportBase* Unit::GetDirectTransport() const
+ {
+     if (Vehicle* veh = GetVehicle())
+         return veh;
++
++    // walking a ship's deck (mod-seamless-sea)
++    if (IsInWorld() && IsPlayer() && GetTransGUID().IsCreatureOrVehicle())
++        if (Creature* hull = GetMap()->GetCreature(GetTransGUID()))
++            if (Vehicle* deck = hull->GetVehicleKit(); deck && deck->HasDeck())
++                return deck;
++
+     return GetTransport();
+ }
+ 
+@@ -17925,8 +17944,13 @@ void Unit::_ExitVehicle(Position const* exitPosition)
+ 
+     Position pos;
+     // If we ask for a specific exit position, use that one. Otherwise allow scripts to modify it
++    Vehicle* deck = vehicle->HasDeck() ? vehicle : vehicleBase->GetVehicle();
++    bool const ontoDeck = !exitPosition && player && player->IsAlive() && player->IsInWorld() &&
++        !player->IsBeingTeleported() && deck && deck->HasDeck() && deck->GetBase()->IsAlive();
+     if (exitPosition)
+         pos = *exitPosition;
++    else if (ontoDeck)
++        pos = deck->BeginDeckExit(player);
+     else
+     {
+         // Set exit position to vehicle position and use the current orientation
+@@ -17974,8 +17998,17 @@ void Unit::_ExitVehicle(Position const* exitPosition)
+     if (!vehicleInfo || vehicleInfo->m_ID != 341)
+     {
+         Movement::MoveSplineInit init(this);
+-        init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ());
+-        init.SetFacing(vehicleBase->GetOrientation());
++        if (ontoDeck)
++        {
++            init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), false);
++            init.SetFacing(deck->DeckExitFacing());
++            init.SetVelocity(20.0f);
++        }
++        else
++        {
++            init.MoveTo(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ());
++            init.SetFacing(vehicleBase->GetOrientation());
++        }
+         init.SetTransportExit();
+         init.Launch();
+     }
+diff --git a/src/server/game/Entities/Vehicle/Vehicle.cpp b/src/server/game/Entities/Vehicle/Vehicle.cpp
+index eacadad85..17922dab1 100644
+--- a/src/server/game/Entities/Vehicle/Vehicle.cpp
++++ b/src/server/game/Entities/Vehicle/Vehicle.cpp
+@@ -16,6 +16,7 @@
+  */
+ 
+ #include "Vehicle.h"
++#include "VehicleRules.h"
+ #include "AreaDefines.h"
+ #include "BattlefieldWG.h"
+ #include "Log.h"
+@@ -118,6 +119,7 @@ void Vehicle::Uninstall()
+         return;
+     }
+     _status = STATUS_UNINSTALLING;
++    DropWalkers();
+     LOG_DEBUG("vehicles", "Vehicle::Uninstall {}", _me->GetGUID().ToString());
+     RemoveAllPassengers();
+     _accessoriesInstalled = false;
+@@ -403,6 +405,16 @@ bool Vehicle::AddPassenger(Unit* unit, int8 seatId)
+     float x = veSeat->m_attachmentOffsetX;
+     float y = veSeat->m_attachmentOffsetY;
+     float z = veSeat->m_attachmentOffsetZ;
++    if (seat->first == 0 && HasDeck() && _deckHelm)
++        _deckHelm->GetPosition(x, y, z, o);
++    else if (auto* rules = unit->CustomData.Get<VehicleRules>("VehicleRules"); rules && rules->seat)
++        rules->seat->GetPosition(x, y, z, o);
++
++    if (Player* player = unit->ToPlayer())
++        if (player->m_movementInfo.transport.guid.IsCreatureOrVehicle())
++            if (Creature* old = ObjectAccessor::GetCreature(*player, player->m_movementInfo.transport.guid))
++                if (Vehicle* kit = old->GetVehicleKit())
++                    kit->RemoveWalker(player);
+ 
+     unit->m_movementInfo.transport.pos.Relocate(x, y, z, o);
+     unit->m_movementInfo.transport.time = 0;
+@@ -531,6 +543,78 @@ void Vehicle::RemovePassenger(Unit* unit)
+         _me->ToCreature()->AI()->PassengerBoarded(unit, seat->first, false);
+ }
+ 
++Position Vehicle::BeginDeckExit(Player* player)
++{
++    // Send a transport spline from the old seat (possibly on a nested mount) to the deck.
++    // A fixed world destination would be astern by the time the rider landed.
++    float x, y, z, o;
++    player->GetPosition(x, y, z, o);
++    CalculatePassengerOffset(x, y, z, &o);
++    auto& transport = player->m_movementInfo.transport;
++    transport.Reset();
++    transport.guid = _me->GetGUID();
++    transport.pos.Relocate(x, y, z, o);
++    player->AddUnitMovementFlag(MOVEMENTFLAG_ONTRANSPORT);
++    AddWalker(player);
++
++    Position world = _me->GetPosition();
++    world.RelocateOffset(_landing);
++    return world;
++}
++
++bool Vehicle::CheckDeckMovement(Player* player, MovementInfo const& info, Position& world) const
++{
++    if (!_checkDeck || !_me->IsAlive() || !player->IsAlive() || player->IsBeingTeleported() ||
++        !player->InSamePhase(_me) || info.transport.seat != -1 || !info.transport.pos.IsPositionValid())
++        return false;
++
++    Position const& local = info.transport.pos;
++    world = _me->GetPosition();
++    world.RelocateOffset(local);
++    world.SetOrientation(world.GetOrientation());
++    // Allow some hull motion since the last client update. Never trust the packet's world position.
++    if (!world.IsPositionValid() || world.GetExactDist(&info.pos) > 12.0f || world.GetExactDist(player) > 12.0f)
++        return false;
++
++    return _checkDeck(_me->GetEntry(), local);
++}
++
++void Vehicle::AddWalker(Player* player)
++{
++    _walkers.insert(player->GetGUID());
++}
++
++void Vehicle::RemoveWalker(Player* player)
++{
++    _walkers.erase(player->GetGUID());
++    if (!player->GetVehicle() && player->m_movementInfo.transport.guid == _me->GetGUID())
++    {
++        player->m_movementInfo.RemoveMovementFlag(MOVEMENTFLAG_ONTRANSPORT);
++        player->m_movementInfo.transport.Reset();
++    }
++}
++
++std::vector<Player*> Vehicle::DeckWalkers() const
++{
++    std::vector<Player*> walkers;
++    for (ObjectGuid guid : _walkers)
++        if (Player* player = ObjectAccessor::GetPlayer(*_me, guid))
++            if (!player->GetVehicle() && player->HasUnitMovementFlag(MOVEMENTFLAG_ONTRANSPORT) &&
++                player->m_movementInfo.transport.guid == _me->GetGUID())
++                walkers.push_back(player);
++
++    return walkers;
++}
++
++void Vehicle::DropWalkers()
++{
++    _checkDeck = nullptr;
++    for (Player* player : DeckWalkers())
++        RemoveWalker(player);
++
++    _walkers.clear();
++}
++
+ void Vehicle::RelocatePassengers()
+ {
+     ASSERT(_me->GetMap());
+@@ -552,6 +636,15 @@ void Vehicle::RelocatePassengers()
+         }
+     }
+ 
++    for (Player* player : DeckWalkers())
++    {
++        Position world = _me->GetPosition();
++        world.RelocateOffset(player->m_movementInfo.transport.pos);
++        world.SetOrientation(world.GetOrientation());
++        player->m_movementInfo.pos = world;
++        seatRelocation.emplace_back(player, world);
++    }
++
+     for (auto const& pair : seatRelocation)
+         pair.first->UpdatePosition(pair.second);
+ }
+diff --git a/src/server/game/Entities/Vehicle/Vehicle.h b/src/server/game/Entities/Vehicle/Vehicle.h
+index c5153ca80..adee91f77 100644
+--- a/src/server/game/Entities/Vehicle/Vehicle.h
++++ b/src/server/game/Entities/Vehicle/Vehicle.h
+@@ -19,6 +19,7 @@
+ #define __ACORE_VEHICLE_H
+ 
+ #include "Unit.h"
++#include <set>
+ #include "VehicleDefines.h"
+ 
+ struct VehicleEntry;
+@@ -48,6 +49,19 @@ public:
+     void EjectPassenger(Unit* passenger, Unit* controller);
+     void RemovePassenger(Unit* passenger);
+     void RelocatePassengers();
++
++    // Opt-in walking surfaces. Deck passengers have a local offset but never occupy a seat.
++    using DeckCheck = bool (*)(uint32, Position const&);
++    void EnableDeck(DeckCheck check, Position const& landing) { _checkDeck = check; _landing = landing; }
++    bool HasDeck() const { return _checkDeck != nullptr; }
++    Position BeginDeckExit(Player* player);
++    void SetDeckHelm(std::optional<Position> const& helm) { _deckHelm = helm; }
++    float DeckExitFacing() const { return _landing.GetOrientation(); }
++    bool CheckDeckMovement(Player* player, MovementInfo const& info, Position& world) const;
++    void AddWalker(Player* player);
++    void RemoveWalker(Player* player);
++    void DropWalkers();
++    std::vector<Player*> DeckWalkers() const;
+     void RemoveAllPassengers();
+     void Dismiss();
+     bool IsVehicleInUse();
+@@ -66,6 +80,10 @@ protected:
+     ~Vehicle() override;
+ 
+ private:
++    DeckCheck _checkDeck = nullptr;
++    Position _landing;
++    std::optional<Position> _deckHelm;
++    std::set<ObjectGuid> _walkers;
+     enum Status
+     {
+         STATUS_NONE,
+diff --git a/src/server/game/Entities/Vehicle/VehicleRules.h b/src/server/game/Entities/Vehicle/VehicleRules.h
+new file mode 100644
+index 000000000..6d86892ba
+--- /dev/null
++++ b/src/server/game/Entities/Vehicle/VehicleRules.h
+@@ -0,0 +1,20 @@
++#ifndef AC_VEHICLE_RULES_H
++#define AC_VEHICLE_RULES_H
++
++#include "DataMap.h"
++#include "Position.h"
++#include <optional>
++
++class Unit;
++class SpellInfo;
++
++// Optional per-instance rules for scripted vehicles, their accessories and standalone NPC vessels.
++struct VehicleRules final : DataMap::Base
++{
++    bool (*canMove)(Unit*, Position&) = nullptr;
++    std::optional<Position> seat;
++    bool restrictedDamage = false;
++    SpellInfo const* allowedHit = nullptr;
++};
++
++#endif
+diff --git a/src/server/game/Handlers/MovementHandler.cpp b/src/server/game/Handlers/MovementHandler.cpp
+index 30606b32e..3ab11df2d 100644
+--- a/src/server/game/Handlers/MovementHandler.cpp
++++ b/src/server/game/Handlers/MovementHandler.cpp
+@@ -36,6 +36,7 @@
+ #include "Transport.h"
+ #include "UpdateData.h"
+ #include "Vehicle.h"
++#include "VehicleRules.h"
+ #include "WaypointMovementGenerator.h"
+ #include "WorldPacket.h"
+ #include "WorldSession.h"
+@@ -426,6 +427,28 @@ void WorldSession::HandleMoverRelocation(MovementInfo& movementInfo, Unit* mover
+ {
+     SynchronizeMovement(movementInfo);
+ 
++    // walking a ship's deck (mod-seamless-sea): ProcessMovementInfo already checked the surface and the position
++    Vehicle* deck = nullptr;
++    if (Player* walker = mover->ToPlayer(); walker && !walker->GetVehicle() && !walker->GetTransport())
++    {
++        if (movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT) && movementInfo.transport.guid.IsCreatureOrVehicle())
++        {
++            Creature* hull = walker->GetMap()->GetCreature(movementInfo.transport.guid);
++            deck = hull ? hull->GetVehicleKit() : nullptr;
++            if (!deck || !deck->HasDeck())
++                return;
++        }
++
++        ObjectGuid previous = walker->GetTransGUID();
++        if (previous.IsCreatureOrVehicle() && (!deck || previous != movementInfo.transport.guid))
++            if (Creature* old = walker->GetMap()->GetCreature(previous))
++                if (Vehicle* kit = old->GetVehicleKit())
++                    kit->RemoveWalker(walker);
++
++        if (deck)
++            deck->AddWalker(walker);
++    }
++
+     mover->UpdatePosition(movementInfo.pos);
+     mover->m_movementInfo = movementInfo;
+ 
+@@ -573,6 +596,11 @@ bool WorldSession::VerifyMovementInfo(MovementInfo const& movementInfo, Player*
+         return false;
+     }
+ 
++    // mod-seamless-sea: a sea <-> sea handoff shifts the mover ~32500 yd without a teleport; moves sent before the
++    // client learned of it are dropped (no real move jumps this far)
++    if (!movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT) && movementInfo.pos.GetExactDist2d(mover) > 10000.0f)
++        return false;
++
+     if (movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT))
+     {
+         // We were teleported, skip packets that were broadcast before teleport
+@@ -609,9 +637,50 @@ bool WorldSession::VerifyMovementInfo(MovementInfo const& movementInfo, Player*
+ bool WorldSession::ProcessMovementInfo(MovementInfo& movementInfo, Unit* mover, Player* plrMover, WorldPacket& recvData)
+ {
+     Opcodes opcode = (Opcodes)recvData.GetOpcode();
++    if (mover->IsPlayer() && !mover->GetVehicle() && movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT) &&
++        movementInfo.transport.guid.IsCreatureOrVehicle())
++    {
++        Creature* hull = mover->GetMap()->GetCreature(movementInfo.transport.guid);
++        Vehicle* kit = hull ? hull->GetVehicleKit() : nullptr;
++        Position world;
++        if (!plrMover || mover->GetTransport() || !kit || !movementInfo.pos.IsPositionValid() ||
++            !kit->CheckDeckMovement(plrMover, movementInfo, world))
++            return false;
++
++        movementInfo.pos = world;
++    }
++
+     if (!VerifyMovementInfo(movementInfo, plrMover, mover, opcode))
+         return false;
+ 
++    if (mover->IsCreature() && mover->GetVehicleKit())
++        if (auto* rules = mover->CustomData.Get<VehicleRules>("VehicleRules"); rules && rules->canMove)
++        {
++            if (!rules->canMove(mover, movementInfo.pos))
++            {
++                // The course rule returns the last navigable pose. Coalesce in-flight packets
++                // from before the correction, but accept a valid turn or reverse immediately.
++                struct ContactState final : DataMap::Base
++                {
++                    Milliseconds next{0};
++                };
++                auto* state = mover->CustomData.GetDefault<ContactState>("VehicleContact");
++                Milliseconds now = GameTime::GetGameTimeMS();
++                if (now >= state->next)
++                {
++                    state->next = now + Milliseconds(450);
++                    mover->RemoveUnitMovementFlag(MOVEMENTFLAG_MASK_MOVING_OR_TURN);
++                    mover->UpdatePosition(movementInfo.pos);
++                    mover->SendTeleportPacket(movementInfo.pos);
++                }
++                return false;
++            }
++            // Ships walk on water. One that reports swimming was pushed under: nobody else should see it dive.
++            movementInfo.RemoveMovementFlag(MOVEMENTFLAG_SWIMMING);
++            movementInfo.AddMovementFlag(MOVEMENTFLAG_WATERWALKING);
++        }
++
++
+     if (mover->HasUnitFlag(UNIT_FLAG_DISABLE_MOVE) || (mover->IsCreature() && mover->IsImmobilizedState()))
+     {
+         movementInfo.pos.Relocate(mover->GetPositionX(), mover->GetPositionY(), mover->GetPositionZ());
+diff --git a/src/server/game/Maps/Map.cpp b/src/server/game/Maps/Map.cpp
+index d8c38da3b..f2817a23a 100644
+--- a/src/server/game/Maps/Map.cpp
++++ b/src/server/game/Maps/Map.cpp
+@@ -763,6 +763,139 @@ void Map::RemovePlayerFromMap(Player* player, bool remove)
+     }
+ }
+ 
++void Map::SeamlessTransfer(std::vector<Player*> const& players, std::vector<Creature*> const& creatures, float dx,
++    float dy)
++{
++    std::vector<WorldObject*> travellers(players.begin(), players.end());
++    travellers.insert(travellers.end(), creatures.begin(), creatures.end());
++    std::unordered_set<WorldObject const*> const moving(travellers.begin(), travellers.end());
++    std::unordered_set<WorldObject*> pendingValues; // had unsent field changes on the old map
++
++    // Leave the old map: everyone staying behind loses sight of the travellers and the travelling players lose
++    // sight of everyone staying behind; the travellers keep seeing each other (no destroy, no re-create).
++    for (WorldObject* obj : travellers)
++    {
++        Map* from = obj->GetMap();
++        ObjectVisibilityContainer& visibility = obj->GetObjectVisibilityContainer();
++        VisiblePlayersMap& seenBy = visibility.GetVisiblePlayersMap();
++
++        for (auto itr = seenBy.begin(); itr != seenBy.end();)
++        {
++            if (moving.contains(itr->second))
++            {
++                ++itr;
++                continue;
++            }
++
++            obj->DestroyForPlayer(itr->second);
++            itr = visibility.UnlinkVisibilityFromWorldObject(itr->second, itr);
++        }
++
++        if (Player* player = obj->ToPlayer())
++        {
++            UpdateData data;
++            VisibleWorldObjectsMap* sees = visibility.GetVisibleWorldObjectsMap();
++
++            for (auto itr = sees->begin(); itr != sees->end();)
++            {
++                if (moving.contains(itr->second))
++                {
++                    ++itr;
++                    continue;
++                }
++
++                data.AddOutOfRangeGUID(itr->first);
++                itr = visibility.UnlinkVisibilityFromPlayer(itr->second, itr);
++            }
++
++            if (data.HasData())
++            {
++                WorldPacket packet;
++                data.BuildPacket(packet);
++                player->SendDirectMessage(&packet);
++            }
++        }
++
++        Unit* unit = obj->ToUnit();
++        unit->GetThreatMgr().RemoveMeFromThreatLists();
++        unit->CombatStop();
++        obj->SeamlessLeaveMap();
++
++        if (from->_updateObjects.erase(obj))
++            pendingValues.insert(obj);
++
++        if (Player* player = obj->ToPlayer())
++        {
++            from->UpdatePlayerZoneStats(player->GetZoneId(), MAP_INVALID_ZONE);
++            player->RemoveFromGrid();
++            from->UpdateIteratorBack(player);
++            player->GetMapRef().unlink();
++            sScriptMgr->OnPlayerLeaveMap(from, player);
++        }
++        else if (Creature* creature = obj->ToCreature())
++        {
++            creature->RemoveFromGrid();
++            from->RemoveObjectFromMapUpdateList(creature);
++            creature->SetUpdateState(UpdatableMapObject::UpdateState::NotUpdating); // a pending add is not reset
++            creature->_moveState = MAP_OBJECT_CELL_MOVE_NONE; // the old map's move list skips it (FindMap differs)
++            from->GetObjectsStore().Remove<Creature>(creature->GetGUID());
++        }
++
++        obj->SeamlessSetMap(this);
++    }
++
++    // Join this map at the same coordinates, shifted when the two maps are in different frames (sea <-> sea).
++    for (WorldObject* obj : travellers)
++    {
++        if (dx != 0.0f || dy != 0.0f)
++        {
++            Unit* unit = obj->ToUnit();
++
++            // A spline in progress would put the unit back on its old-frame path.
++            if (!unit->movespline->Finalized())
++                unit->DisableSpline();
++
++            obj->Relocate(obj->GetPositionX() + dx, obj->GetPositionY() + dy);
++            unit->m_movementInfo.pos.Relocate(obj->GetPositionX(), obj->GetPositionY(), obj->GetPositionZ(),
++                obj->GetOrientation());
++        }
++
++        Cell cell(obj->GetPositionX(), obj->GetPositionY());
++
++        if (Player* player = obj->ToPlayer())
++        {
++            LoadGridsInRange(*player, MAX_VISIBILITY_DISTANCE);
++            AddToGrid(player, cell);
++            player->GetMapRef().link(this, player);
++        }
++        else if (Creature* creature = obj->ToCreature())
++        {
++            EnsureGridLoaded(cell);
++            AddToGrid(creature, cell);
++            // shortcut: guardian/critter GUIDs come from the old map's generator and could collide here; give
++            // travelling summons global GUIDs if that ever shows.
++            GetObjectsStore().Insert<Creature>(creature->GetGUID(), creature);
++            AddObjectToPendingUpdateList(creature);
++        }
++
++        obj->SeamlessJoinedMap();
++
++        if (pendingValues.contains(obj))
++            _updateObjects.insert(obj);
++    }
++
++    for (Player* player : players)
++    {
++        uint32 newZone, newArea;
++        player->GetZoneAndAreaId(newZone, newArea);
++        player->UpdateZone(newZone, newArea);
++        sScriptMgr->OnPlayerEnterMap(this, player);
++    }
++
++    for (WorldObject* obj : travellers)
++        obj->UpdateObjectVisibility(false);
++}
++
+ void Map::AfterPlayerUnlinkFromMap()
+ {
+     if (IsScriptedPrivateInstance() &&
+diff --git a/src/server/game/Maps/Map.h b/src/server/game/Maps/Map.h
+index 882605748..5d7faadd6 100644
+--- a/src/server/game/Maps/Map.h
++++ b/src/server/game/Maps/Map.h
+@@ -193,6 +193,10 @@ public:
+ 
+     virtual bool AddPlayerToMap(Player*);
+     virtual void RemovePlayerFromMap(Player*, bool);
++    // mod-seamless-sea (from Esteria's mod-seamless-ocean): moves players and creatures that travel together to this
++    // map at their coordinates plus (dx, dy) without leaving the world. World thread, no map updating.
++    void SeamlessTransfer(std::vector<Player*> const& players, std::vector<Creature*> const& creatures,
++        float dx = 0.0f, float dy = 0.0f);
+     virtual void AfterPlayerUnlinkFromMap();
+     template<class T> bool AddToMap(T*, bool checkTransport = false);
+     template<class T> void RemoveFromMap(T*, bool);

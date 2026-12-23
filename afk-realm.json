@@ -1,0 +1,11 @@
+{
+ "about": "Read by AFK Realm (https://github.com/aspollon/AFK-Realm) when it builds the server.",
+ "patches": [
+  {
+   "name": "The open sea",
+   "target": "core",
+   "file": "patches/core-seamless-sea.patch",
+   "why": "A ship and its crew change map without leaving the world, players walk on a ship's deck while it sails, and scripted vessels follow their own rules for movement and damage."
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# mod-seamless-sea
+
+The open sea between the continents of Azeroth, with ships you can buy, steer and walk on, for a Conquest of
+Azeroth server built with [AFK Realm](https://github.com/aspollon/AFK-Realm).
+
+**Credit:** this is Zach's (Kalibros, STRHercules) Seamless Ocean from
+[EsteriaWoW](https://github.com/STRHercules/EsteriaWoW) (`modules/mod-seamless-ocean`), carried over to the CoA core
+with his permission. The sea, the ships, the decks and the tools are his work.
+
+> Work in progress. The server part builds; the sea maps for the CoA client and the client side are still to come.
+
+## What it does
+
+- Sea maps (1461 Western Sea, 1462 Eastern Sea, 1463 Northern Sea, 1464/1465 open-ocean corners and the seas
+  1466-1471) that join the continents at their coasts. Crossing from a continent onto the sea and from one sea to
+  the next is a map change.
+- Ships: hulls bought at a Shipwright (account-wide), steered from the helm, with a crew, a hold and achievements.
+  Players walk on deck while the ship sails.
+- `.seamless` GM commands for testing.
+
+## Parts
+
+| Part | Where | State |
+| --- | --- | --- |
+| Server module | `src/` | builds against the CoA core |
+| Core patch | `patches/core-seamless-sea.patch` | `Map::SeamlessTransfer` (a crew changes map without leaving the world), walking on a ship's deck (`Vehicle`), rules for scripted vessels (`VehicleRules.h`), deck moves and the sea handoff in `MovementHandler` |
+| World and character SQL | `data/sql/` | from Esteria; IDs still to be checked against CoA (see below) |
+| Sea maps for the client and the server | `tools/` (`make_test_map.py`, `make_ocean_maps.py`) | Zach's tools; they build the sea from the client's own continent tiles plus a flat ocean template. Still to be made to run on a CoA client inside AFK Realm |
+| Client | the CoA64 exe | without it every map change shows a loading screen; the seamless handoff, ship controls and deck walking come from Zach's client (wowdecomp) and are still to be ported |
+
+Left out for now: the Great Sea islands (`tools/islands/`, they need Esteria's island maps), and Esteria's digital
+inventory (the ship's hold takes items from bags only).
+
+## Still to check
+
+- Map IDs 1460-1471, spells 962001-962020, creatures 9610000-9610100, items 961050-961052, vehicles 914600-914625,
+  achievements 9700-9739 and displays 3630001-3630005 against the CoA client and world database.
