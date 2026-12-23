@@ -23,8 +23,8 @@ with his permission. The sea, the ships, the decks and the tools are his work.
 | Part | Where | State |
 | --- | --- | --- |
 | Server module | `src/` | builds against the CoA core |
-| Core patch | `patches/core-seamless-sea.patch` | `Map::SeamlessTransfer` (a crew changes map without leaving the world), walking on a ship's deck (`Vehicle`), rules for scripted vessels (`VehicleRules.h`), deck moves and the sea handoff in `MovementHandler` |
-| World and character SQL | `data/sql/` | from Esteria; IDs still to be checked against CoA (see below) |
+| Core patch | `patches/core-seamless-sea.patch` | `Map::SeamlessTransfer` (a crew changes map without leaving the world), walking on a ship's deck (`Vehicle`), rules for scripted vessels (`VehicleRules.h`), deck moves and the sea handoff in `MovementHandler`, the raised sea floor and its kill height (`GridTerrainData`, `OceanFloor.h`), fishing from a deck on the open sea (`Spell`, `GameObject`) |
+| World and character SQL | `data/sql/` | from Esteria, with its later updates (`seamless_zz_*`, run after the base files); IDs still to be checked against CoA (see below) |
 | Sea maps for the client and the server | `tools/` (`make_test_map.py`, `make_ocean_maps.py`) | Zach's tools; they build the sea from the client's own continent tiles plus a flat ocean template. Still to be made to run on a CoA client inside AFK Realm |
 | Client | the CoA64 exe | without it every map change shows a loading screen; the seamless handoff, ship controls and deck walking come from Zach's client (wowdecomp) and are still to be ported |
 
@@ -33,5 +33,13 @@ inventory (the ship's hold takes items from bags only).
 
 ## Still to check
 
+- Esteria's core is AzerothCore with its own changes; the SQL may name a column the CoA database lacks. The first
+  server start tells.
+
 - Map IDs 1460-1471, spells 962001-962020, creatures 9610000-9610100, items 961050-961052, vehicles 914600-914625,
   achievements 9700-9739 and displays 3630001-3630005 against the CoA client and world database.
+
+## Following Esteria
+
+Carried over at EsteriaWoW `a3fba2e4` (2026-12-22), including "stop deep water killing players and keep ships afloat" and
+"show the sun and moon over the northern sea".
