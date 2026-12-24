@@ -7,5 +7,11 @@
    "file": "patches/core-seamless-sea.patch",
    "why": "A ship and its crew change map without leaving the world, players walk on a ship's deck while it sails, and scripted vessels follow their own rules for movement and damage."
   }
- ]
+ ],
+ "client": {
+  "why": "The Shipwright and Ship windows, deck customization and minimap pins at sea (Zach's EsteriaShips addon). The sea maps themselves come from tools/afk_sea.py and the ship game's data from tools/afk_ships.py.",
+  "addons": [
+   "client/AddOns/EsteriaShips"
+  ]
+ }
 }

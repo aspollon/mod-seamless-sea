@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: Ships (Seamless Sea)
+## Author: Zach (Kalibros), Esteria; for CoA by aspollon
+## Notes: Shipwright and Ship windows for the Seamless Ocean ships, and minimap pins for pirates, wrecks and other ships (/ship).
+## OptionalDeps: HearthAndHome
+## SavedVariables: EsteriaShipsDB, EsteriaWindowScales
+esteria_style.lua
+EsteriaShips.lua
