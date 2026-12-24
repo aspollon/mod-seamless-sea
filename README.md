@@ -26,6 +26,7 @@ with his permission. The sea, the ships, the decks and the tools are his work.
 | Core patch | `patches/core-seamless-sea.patch` | `Map::SeamlessTransfer` (a crew changes map without leaving the world), walking on a ship's deck (`Vehicle`), rules for scripted vessels (`VehicleRules.h`), deck moves and the sea handoff in `MovementHandler`, the raised sea floor and its kill height (`GridTerrainData`, `OceanFloor.h`), fishing from a deck on the open sea (`Spell`, `GameObject`) |
 | World and character SQL | `data/sql/` | from Esteria, with its later updates (`seamless_zz_*`, run after the base files); IDs still to be checked against CoA (see below) |
 | Sea maps for the client | `tools/afk_sea.py` (Zach's `make_test_map.py` / `make_ocean_maps.py` without Docker) | `python afk_sea.py install <client>\\Data`: the sea patches (`Patch-ZZZ…Seamless*.MPQ`, about 840 MB) from the client's own continent tiles, plus `data/sea_grids.txt` and the handoff rules |
+| World map and minimap at sea | `tools/afk_mapui.py` (Zach's `make_sea_map_ui.py`) | `python afk_mapui.py install <client>\\Data`: `Patch-ZZZ…SeamlessMapUI.MPQ` (WorldMapTransforms, so the map shows where you are at sea, and minimap tiles for the seas) |
 | Sea maps for the server | `src/SeaGrids.inc` | the server copies its own continent grids into the sea maps at start-up |
 | Client | the CoA64 exe | the seamless handoff, kept objects, horizon water, barrier and ocean floor are ported (Dec 2026); ship controls and deck customization (Esteria's Extensions) are still to come |
 
