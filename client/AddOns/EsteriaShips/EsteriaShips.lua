@@ -894,7 +894,8 @@ SetSailing = function(on)
         b:SetSize(44, 44); b:SetFrameStrata("MEDIUM"); b:SetClampedToScreen(true)
         b:SetMovable(true); b:RegisterForDrag("LeftButton")
         local pos = EsteriaShipsDB.button
-        if pos then b:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else b:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", -4, 0) end
+        -- CoA: above the action bars, not by the minimap (Hearthbound's minimap is larger and lower)
+        if pos then b:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else b:SetPoint("BOTTOM", UIParent, "BOTTOM", 90, 210) end
         ES.Solid(b, "BACKGROUND", ES.INK, 0.9):SetAllPoints()
         b.lines = ES.Border(b, ES.GOLD)
         b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetPoint("TOPLEFT", 3, -3); b.icon:SetPoint("BOTTOMRIGHT", -3, 3)
@@ -1587,7 +1588,8 @@ EsteriaShips_Toggle = SlashCmdList.ESTERIASHIPS
 local stock = CreateFrame("Frame")
 stock:RegisterEvent("PLAYER_LOGIN")
 stock:SetScript("OnEvent", function()
-    if ShipMicroButton or not HelpMicroButton then return end
+    -- CoA: no extra micro button; the micro menu has no room for it (the spyglass and /ship open the window)
+    if true or ShipMicroButton or not HelpMicroButton then return end
     local b = CreateFrame("Button", "ShipMicroButton", MainMenuBarArtFrame, "MainMenuBarMicroButton")
     b:SetPoint("BOTTOMLEFT", NeighborhoodMicroButton or HelpMicroButton, "BOTTOMRIGHT", -3, 0)
     local sheet = "Interface\\AddOns\\DragonUI\\Textures\\Micromenu\\esteria-ship"

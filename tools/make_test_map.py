@@ -104,7 +104,8 @@ def open_sea_skies(light: lib.Dbc, params: lib.Dbc, ints: lib.Dbc, floats: lib.D
 
     A light whose skybox has its own sun and moon colours the client's black (band 9). Without the skybox they need a
     colour again: the copy takes Eastern Kingdoms' (light 1), like the seas lit by it."""
-    maps = {s.row_from for s in seas()} | {s.map_id for s in seas()}
+    # CoA: the sea maps only. Taking the continents' own map-wide lights too replaced their skyboxes on land.
+    maps = {s.map_id for s in seas()}
     clones: dict[int, int] = {}
     changed = []
     for i, row in enumerate(light.rows):

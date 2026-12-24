@@ -74,8 +74,23 @@ index abd62d2aa..e56f76a3a 100644
      [[nodiscard]] Map* GetMap() const { ASSERT(m_currMap); return m_currMap; }
      [[nodiscard]] Map* FindMap() const { return m_currMap; }
      //used to check all object's GetMap() calls when object is not in world!
+diff --git a/src/server/game/Entities/Player/PlayerUpdates.cpp b/src/server/game/Entities/Player/PlayerUpdates.cpp
+index 11e054f5b..768aa65f0 100644
+--- a/src/server/game/Entities/Player/PlayerUpdates.cpp
++++ b/src/server/game/Entities/Player/PlayerUpdates.cpp
+@@ -2441,7 +2441,9 @@ void Player::ProcessTerrainStatusUpdate()
+         }
+ 
+         // Fatigue bar state (if not on flight path or transport)
+-        if ((liquidData.Flags & MAP_LIQUID_TYPE_DARK_WATER) && !IsInFlight() && !GetTransport())
++        // Seamless Sea: no fatigue aboard a ship (any vehicle) or on the sea maps, which exist to be crossed
++        if ((liquidData.Flags & MAP_LIQUID_TYPE_DARK_WATER) && !IsInFlight() && !GetTransport() && !GetVehicle() &&
++            (GetMapId() < 1461 || GetMapId() > 1471))
+         {
+             // Exclude also uncontrollable vehicles
+             Vehicle*                vehicle     = GetVehicle();
 diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
-index 1409a4922..7774006f1 100644
+index 705162481..54d446477 100644
 --- a/src/server/game/Entities/Unit/Unit.cpp
 +++ b/src/server/game/Entities/Unit/Unit.cpp
 @@ -80,6 +80,7 @@
@@ -99,7 +114,7 @@ index 1409a4922..7774006f1 100644
      uint32 const preHookDamage = damage;
      std::optional<uint32> resolvedScriptHealthLeechDamage;
      damage = sScriptMgr->DealDamage(attacker, victim, damage, damagetype,
-@@ -16030,8 +16037,13 @@ namespace
+@@ -16032,8 +16039,13 @@ namespace
      }
  }
  
@@ -114,7 +129,7 @@ index 1409a4922..7774006f1 100644
      // Prevent killing unit twice (and giving reward from kill twice)
      if (!victim->GetHealth())
          return;
-@@ -17145,6 +17157,10 @@ ObjectGuid Unit::GetTransGUID() const
+@@ -17147,6 +17159,10 @@ ObjectGuid Unit::GetTransGUID() const
      if (GetTransport())
          return GetTransport()->GetGUID();
  
@@ -125,7 +140,7 @@ index 1409a4922..7774006f1 100644
      return ObjectGuid::Empty;
  }
  
-@@ -17152,6 +17168,12 @@ TransportBase* Unit::GetDirectTransport() const
+@@ -17154,6 +17170,12 @@ TransportBase* Unit::GetDirectTransport() const
  {
      if (Vehicle* veh = GetVehicle())
          return veh;
@@ -138,7 +153,7 @@ index 1409a4922..7774006f1 100644
      return GetTransport();
  }
  
-@@ -17925,8 +17947,13 @@ void Unit::_ExitVehicle(Position const* exitPosition)
+@@ -17927,8 +17949,13 @@ void Unit::_ExitVehicle(Position const* exitPosition)
  
      Position pos;
      // If we ask for a specific exit position, use that one. Otherwise allow scripts to modify it
@@ -152,7 +167,7 @@ index 1409a4922..7774006f1 100644
      else
      {
          // Set exit position to vehicle position and use the current orientation
-@@ -17974,8 +18001,18 @@ void Unit::_ExitVehicle(Position const* exitPosition)
+@@ -17976,8 +18003,18 @@ void Unit::_ExitVehicle(Position const* exitPosition)
      if (!vehicleInfo || vehicleInfo->m_ID != 341)
      {
          Movement::MoveSplineInit init(this);
@@ -173,7 +188,7 @@ index 1409a4922..7774006f1 100644
          init.SetTransportExit();
          init.Launch();
      }
-@@ -18055,10 +18092,8 @@ void Unit::BuildMovementPacket(ByteBuffer* data) const
+@@ -18057,10 +18094,8 @@ void Unit::BuildMovementPacket(ByteBuffer* data) const
      {
          if (m_vehicle)
              *data << m_vehicle->GetBase()->GetPackGUID();
@@ -2129,7 +2144,7 @@ index 882605748..5d7faadd6 100644
      template<class T> bool AddToMap(T*, bool checkTransport = false);
      template<class T> void RemoveFromMap(T*, bool);
 diff --git a/src/server/game/Spells/Spell.cpp b/src/server/game/Spells/Spell.cpp
-index ab9848526..26ce157d4 100644
+index 01a193508..1ff928893 100644
 --- a/src/server/game/Spells/Spell.cpp
 +++ b/src/server/game/Spells/Spell.cpp
 @@ -1519,6 +1519,13 @@ void Spell::SelectImplicitCasterDestTargets(SpellEffIndex effIndex, SpellImplici
