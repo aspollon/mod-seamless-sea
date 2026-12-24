@@ -5,6 +5,33 @@
 --   server -> client  CHAT_MSG_ADDON prefix "ESHIPS": begin / me / track / tier / up / hull / repair / ship / hold /
 --                     item / stats / end, then "open\t<window>"; "radar\t<kind,dx,dy;...>" once a second at sea.
 local ES = EsteriaStyle
+-- CoA: the rustic look of Hearth & Home (housing panels, brown leather borders, stock gold buttons) instead of
+-- Esteria's flat dark-gold one. Only this addon's copy of the palette changes.
+ES = setmetatable({ INK = { 0.10, 0.065, 0.035 }, GOLD_DIM = { 0.55, 0.42, 0.25 }, TEXT = { 0.95, 0.90, 0.78 },
+    MUTED = { 0.72, 0.64, 0.50 } }, { __index = EsteriaStyle })
+local WOOD_EDGE = { edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
+local WOOD_BOX = { bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }
+local function atlas(tex, name)
+    local H = HearthAndHomeUI
+    if H and H.Atlas then H.Atlas(tex, name); return true end
+end
+-- The stock red-and-gold panel button in three slices, so any size keeps its caps.
+local function panelArt(b, file)
+    b.slices = b.slices or {}
+    local cuts = { { 0, 0.09375 }, { 0.09375, 0.53125 }, { 0.53125, 0.625 } }
+    for i = 1, 3 do
+        local t = b.slices[i] or b:CreateTexture(nil, "BACKGROUND")
+        t:SetTexture(file); t:SetTexCoord(cuts[i][1], cuts[i][2], 0, 0.6875)
+        b.slices[i] = t
+    end
+    local h = b:GetHeight()
+    local cap = math.min(12, b:GetWidth() / 3)
+    local l, m, r = b.slices[1], b.slices[2], b.slices[3]
+    l:ClearAllPoints(); l:SetPoint("TOPLEFT"); l:SetPoint("BOTTOMLEFT"); l:SetWidth(cap)
+    r:ClearAllPoints(); r:SetPoint("TOPRIGHT"); r:SetPoint("BOTTOMRIGHT"); r:SetWidth(cap)
+    m:ClearAllPoints(); m:SetPoint("TOPLEFT", l, "TOPRIGHT"); m:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT")
+end
 local PREFIX_OUT, PREFIX_IN = "ESHIP", "ESHIPS"
 local TIMBER, DOUBLOON, WHISTLE = 961051, 961052, 961050
 local TIMBER_PRICE = 50000 -- copper per Salvaged Timber, sold in fives (SeamlessShips.cpp TimberPrice)
@@ -67,18 +94,26 @@ local function button(parent, width, text, primary, height, template)
     local b = CreateFrame("Button", nil, parent, template)
     b:SetSize(width, height or 28)
     b.primary = primary
-    b.bg = ES.Solid(b, "BACKGROUND", primary and { 0.36, 0.25, 0.06 } or ES.INK, primary and 0.95 or 0.9); b.bg:SetAllPoints()
-    b.glow = ES.Solid(b, "ARTWORK", ES.GOLD, 0); b.glow:SetAllPoints()
-    b.lines = ES.Border(b, primary and ES.GOLD or ES.GOLD_DIM)
-    b.label = ES.Text(b, primary and 13 or 12, primary and { 1, 0.92, 0.7 } or ES.TEXT); b.label:SetPoint("CENTER", 0, 1); b.label:SetText(text)
+    -- CoA: the stock panel button art (as Hearth & Home's buttons); bg stays as the handle the code fades
+    panelArt(b, "Interface\\Buttons\\UI-Panel-Button-Up")
+    b.bg = ES.Solid(b, "BACKGROUND", { 0, 0, 0 }, 0); b.bg:SetAllPoints()
+    b.glow = ES.Solid(b, "ARTWORK", { 1, 0.85, 0.5 }, 0); b.glow:SetPoint("TOPLEFT", 3, -3); b.glow:SetPoint("BOTTOMRIGHT", -3, 4)
+    b.glow:SetBlendMode("ADD")
+    b.lines = {}
+    b.label = ES.Text(b, primary and 13 or 12, primary and { 1, 0.82, 0 } or { 1, 0.82, 0 }); b.label:SetPoint("CENTER", 0, 1); b.label:SetText(text)
+    b:SetScript("OnSizeChanged", function(self) panelArt(self, self.art or "Interface\\Buttons\\UI-Panel-Button-Up") end)
+    b:SetScript("OnMouseDown", function(self) if self:IsEnabled() == 1 then self.art = "Interface\\Buttons\\UI-Panel-Button-Down"; panelArt(self, self.art) end end)
+    b:SetScript("OnMouseUp", function(self) if self:IsEnabled() == 1 then self.art = nil; panelArt(self, "Interface\\Buttons\\UI-Panel-Button-Up") end end)
     b:SetScript("OnEnter", function(self)
-        if self:IsEnabled() == 1 then self.glow:SetAlpha(0.12); ES.Tint(self.lines, ES.GOLD, 1) end
+        if self:IsEnabled() == 1 then self.glow:SetAlpha(0.18) end
         if self.tip then GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:SetText(self.tip, 1, 1, 1, 1, true); GameTooltip:Show() end
     end)
-    b:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.glow:SetAlpha(0); ES.Tint(self.lines, self.primary and ES.GOLD or ES.GOLD_DIM, 1) end)
+    b:SetScript("OnLeave", function(self) GameTooltip:Hide(); self.glow:SetAlpha(0) end)
     b.Active = function(self, on)
         if on then self:Enable() else self:Disable(); self.glow:SetAlpha(0) end
-        self.label:SetAlpha(on and 1 or 0.35); self.bg:SetAlpha(on and (self.primary and 0.95 or 0.9) or 0.5)
+        self.art = not on and "Interface\\Buttons\\UI-Panel-Button-Disabled" or nil
+        panelArt(self, self.art or "Interface\\Buttons\\UI-Panel-Button-Up")
+        self.label:SetTextColor(unpack(on and { 1, 0.82, 0 } or { 0.5, 0.5, 0.5 })); self.label:SetAlpha(1)
     end
     return b
 end
@@ -110,7 +145,7 @@ end
 
 local function panel(parent)
     local f = CreateFrame("Frame", nil, parent)
-    ES.Solid(f, "BACKGROUND", { 0.05, 0.06, 0.08 }, 0.9):SetAllPoints(); ES.Border(f, ES.GOLD_DIM, 0.6)
+    f:SetBackdrop(WOOD_BOX); f:SetBackdropColor(0, 0, 0, 0.45); f:SetBackdropBorderColor(0.55, 0.42, 0.25)
     return f
 end
 
@@ -244,9 +279,15 @@ local function window(name, w, h, title)
     f:RegisterForDrag("LeftButton"); f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:Hide(); tinsert(UISpecialFrames, name)
     EsteriaStyle.ScaleGrip(f, name)
-    ES.Solid(f, "BACKGROUND", ES.INK, 0.98):SetAllPoints(); headerBand(f, 42); ES.Border(f, ES.GOLD)
-    local divider = ES.Solid(f, "ARTWORK", ES.GOLD_DIM, 0.6); divider:SetPoint("TOPLEFT", 1, -41); divider:SetPoint("TOPRIGHT", -1, -41); divider:SetHeight(1)
-    f.title = ES.Text(f, 18, ES.GOLD); f.title:SetPoint("TOPLEFT", 20, -12); f.title:SetText(title)
+    -- Hearth & Home's housing panel: leather edge, the panel background and its header gradient
+    f:SetBackdrop(WOOD_EDGE); f:SetBackdropBorderColor(0.55, 0.42, 0.25)
+    local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetPoint("TOPLEFT", 3, -3); bg:SetPoint("BOTTOMRIGHT", -3, 3)
+    if not atlas(bg, "housing-basic-panel-background") then bg:SetTexture(ES.WHITE); bg:SetVertexColor(0.12, 0.08, 0.045, 0.97) end
+    local header = f:CreateTexture(nil, "BORDER"); header:SetPoint("TOPLEFT", 3, -3); header:SetPoint("TOPRIGHT", -3, -3); header:SetHeight(40)
+    if not atlas(header, "housing-basic-panel-gradient-header-bg") then header:SetTexture(ES.WHITE); header:SetGradientAlpha("VERTICAL", 0.55, 0.40, 0.12, 0, 0.55, 0.40, 0.12, 0.25) end
+    local divider = f:CreateTexture(nil, "ARTWORK"); divider:SetPoint("TOPLEFT", 12, -41); divider:SetPoint("TOPRIGHT", -12, -41); divider:SetHeight(2)
+    if not atlas(divider, "housing-floor-list-divider-active") then divider:SetTexture(ES.WHITE); divider:SetVertexColor(0.55, 0.42, 0.25, 0.8) end
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); f.title:SetPoint("TOPLEFT", 20, -13); f.title:SetText(title)
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", 2, 2)
     f.wallet = ES.Text(f, 12, ES.TEXT); f.wallet:SetPoint("TOPRIGHT", -36, -15)
     f.tabs, f.pages = {}, {}
@@ -293,7 +334,7 @@ local function buildShipwright()
     for i = 1, 5 do
         local c = CreateFrame("Button", nil, list)
         c:SetSize(234, 104); c:SetPoint("TOPLEFT", 8, -8 - (i - 1) * 112)
-        c.bg = ES.Solid(c, "BACKGROUND", { 0.06, 0.07, 0.10 }, 1); c.bg:SetAllPoints()
+        c.bg = ES.Solid(c, "BACKGROUND", { 0.09, 0.06, 0.035 }, 0.95); c.bg:SetAllPoints()
         c.lines = ES.Border(c, ES.GOLD_DIM, 0.7)
         c.name = ES.Text(c, 15, ES.TEXT); c.name:SetPoint("TOPLEFT", 12, -12)
         c.sub = ES.Text(c, 10, ES.MUTED); c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -4)
@@ -313,7 +354,7 @@ local function buildShipwright()
     f.dName = ES.Text(detail, 22, ES.GOLD); f.dName:SetPoint("TOPLEFT", 20, -14)
     f.dBlurb = ES.Text(detail, 11, ES.MUTED); f.dBlurb:SetPoint("TOPLEFT", f.dName, "BOTTOMLEFT", 0, -6); f.dBlurb:SetWidth(660); f.dBlurb:SetJustifyH("LEFT")
     local stage = CreateFrame("Frame", nil, detail); stage:SetPoint("TOPLEFT", 14, -78); stage:SetSize(400, 253)
-    ES.Solid(stage, "BACKGROUND", { 0.02, 0.05, 0.08 }, 1):SetAllPoints(); ES.Border(stage, ES.GOLD, 0.6)
+    stage:SetBackdrop(WOOD_BOX); stage:SetBackdropColor(0.03, 0.02, 0.01, 0.95); stage:SetBackdropBorderColor(0.55, 0.42, 0.25)
     local sea = stage:CreateTexture(nil, "BORDER"); sea:SetTexture(ES.WHITE)
     sea:SetGradientAlpha("VERTICAL", 0.05, 0.25, 0.35, 0.6, 0.05, 0.25, 0.35, 0); sea:SetPoint("BOTTOMLEFT", 1, 1); sea:SetPoint("BOTTOMRIGHT", -1, 1); sea:SetHeight(120)
     f.model = preview(stage); f.model:SetPoint("TOPLEFT", 2, -2); f.model:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -412,7 +453,7 @@ refreshShipwright = function()
             for _, h in ipairs(list) do count = count + h.owned end
             c.state:SetText(count .. " / " .. #list .. " owned")
             ES.Tint(c.lines, sw.tier == i and ES.GOLD or ES.GOLD_DIM, sw.tier == i and 1 or 0.7)
-            c.bg:SetVertexColor(sw.tier == i and 0.12 or 0.06, sw.tier == i and 0.10 or 0.07, sw.tier == i and 0.06 or 0.10)
+            c.bg:SetVertexColor(sw.tier == i and 0.24 or 0.09, sw.tier == i and 0.16 or 0.06, sw.tier == i and 0.07 or 0.035)
         end
     end
 
@@ -433,7 +474,7 @@ refreshShipwright = function()
             b.label:SetText((me.chosen == h.entry and "> " or "") .. (h.entry == 9610074 and "Zandalari Transport" or h.name))
             b.tip = (h.owned == 1 and "Owned" or "Locked") .. (h.shipyard == 1 and "  -  Shipyard available" or "  -  No Shipyard")
             b:SetAlpha((h.owned == 1 or sw.hull == h) and 1 or 0.72)
-            b.primary = sw.hull == h; ES.Tint(b.lines, b.primary and ES.GOLD or ES.GOLD_DIM, 1)
+            b.primary = sw.hull == h; b.label:SetTextColor(unpack(b.primary and { 1, 1, 1 } or { 1, 0.82, 0 }))
             b:SetScript("OnClick", function() sw.hull = h; refreshShipwright() end)
         end
     end
@@ -562,7 +603,7 @@ local function buildShip()
     -- Ship: model, health, crew, actions.
     local main = f:AddTab("ship", "Ship", 160)
     local stage = CreateFrame("Frame", nil, main); stage:SetPoint("TOPLEFT"); stage:SetSize(420, 300)
-    ES.Solid(stage, "BACKGROUND", { 0.02, 0.05, 0.08 }, 1):SetAllPoints(); ES.Border(stage, ES.GOLD, 0.6)
+    stage:SetBackdrop(WOOD_BOX); stage:SetBackdropColor(0.03, 0.02, 0.01, 0.95); stage:SetBackdropBorderColor(0.55, 0.42, 0.25)
     f.model = preview(stage); f.model:SetPoint("TOPLEFT", 2, -2); f.model:SetPoint("BOTTOMRIGHT", -2, 2)
     f.status = ES.Text(stage, 12, ES.TEXT); f.status:SetPoint("BOTTOMLEFT", 10, 10)
     local info = CreateFrame("Frame", nil, main); info:SetPoint("TOPLEFT", stage, "TOPRIGHT", 18, 0); info:SetSize(330, 300)
