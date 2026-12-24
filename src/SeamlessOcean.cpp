@@ -43,7 +43,7 @@ namespace
 {
     // shortcut: raw opcode instead of an Opcodes.h entry (that header rebuilds the whole core); move it there
     // when the prototype becomes a feature. Must match wowdecomp Client.cpp.
-    constexpr uint16 SMSG_ESTERIA_SEAMLESS_TRANSFER = 0x54F;
+    constexpr uint16 SMSG_ESTERIA_SEAMLESS_TRANSFER = 0x6E1;   // CoA64: 0x54F lies in the stock client table CoA cannot extend
 
     enum class SwapMode : uint8
     {
