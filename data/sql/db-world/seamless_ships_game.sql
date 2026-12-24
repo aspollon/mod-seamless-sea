@@ -1,3 +1,4 @@
+-- CoA 2026-12-24: applied again after seamless_ships.sql now makes the hulls this file copies.
 -- Ship game (src/SeamlessShips.cpp): Retail-art hulls, cannon mounts, galleon decks, wrecks, pirates, sailing
 -- materials, the hold and upgrade texts, the ship action bars and spell scripts. World DB.
 -- Apply after seamless_ship_vehicles.sql, seamless_test_ship.sql, seamless_ships.sql, seamless_ship_spells.sql and

@@ -1,3 +1,4 @@
+-- CoA 2026-12-24: applied again after seamless_ships.sql now makes the hulls this file copies.
 -- Pirate versions inherit the NPC AI and faction, never the player vehicle or seats.
 CREATE TEMPORARY TABLE `pirate_roster_tmp` AS SELECT * FROM `creature_template` WHERE `entry` = 9610050;
 UPDATE `pirate_roster_tmp` SET `entry` = 9610052, `name` = 'Bilgewater Runner', `speed_swim` = 5.3, `speed_run` = 3.55;

@@ -4,6 +4,26 @@
 -- 2026-12-02). speed_swim (x 4.72 yd/s) is set to the same yd/s in case a hull ever swims. Rowboats ~12 yd/s,
 -- canoe and longboats ~16, frigates ~28 (mounts: 14 at 100%, 20 at 310% ground).
 
+-- CoA: AzerothCore applies a module's files by name, and seamless_test_ship.sql sorts after this file, so the
+-- hulls copied a creature that did not exist yet and no hull was made. The test ship is made here first.
+DROP TEMPORARY TABLE IF EXISTS `seamless_ship_tmp`;
+CREATE TEMPORARY TABLE `seamless_ship_tmp` AS SELECT * FROM `creature_template` WHERE `entry` = 27587;
+UPDATE `seamless_ship_tmp` SET `entry` = 9610000, `name` = 'Seamless Test Ship', `subname` = NULL, `faction` = 35,
+    `AIName` = '', `ScriptName` = '', `lootid` = 0, `gossip_menu_id` = 0, `VerifiedBuild` = 0, `VehicleId` = 914600,
+    `speed_swim` = 30, `speed_run` = 20;
+DELETE FROM `creature_template` WHERE `entry` = 9610000;
+INSERT INTO `creature_template` SELECT * FROM `seamless_ship_tmp`;
+DROP TEMPORARY TABLE `seamless_ship_tmp`;
+
+DELETE FROM `creature_template_model` WHERE `CreatureID` = 9610000;
+INSERT INTO `creature_template_model` (`CreatureID`, `Idx`, `CreatureDisplayID`, `DisplayScale`, `Probability`,
+    `VerifiedBuild`) VALUES
+(9610000, 0, 23278, 1, 1, 0);
+
+DELETE FROM `npc_spellclick_spells` WHERE `npc_entry` = 9610000;
+INSERT INTO `npc_spellclick_spells` (`npc_entry`, `spell_id`, `cast_flags`, `user_type`) VALUES
+(9610000, 46598, 1, 1);
+
 DELETE FROM `creature_template` WHERE `entry` BETWEEN 9610001 AND 9610008;
 DROP TEMPORARY TABLE IF EXISTS `seamless_hull_tmp`;
 CREATE TEMPORARY TABLE `seamless_hull_tmp` AS SELECT * FROM `creature_template` WHERE `entry` = 9610000;

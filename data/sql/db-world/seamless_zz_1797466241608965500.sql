@@ -1,3 +1,4 @@
+-- CoA 2026-12-24: applied again after seamless_ships.sql now makes the hulls this file copies.
 -- Hull names and achievement text only. Ownership, fit, upgrades and saved layouts keep their keys.
 UPDATE `creature_template` SET `name` = 'Alliance Frigate' WHERE `entry` = 9610011;
 UPDATE `creature_template` SET `name` = 'Forsaken Heavy Frigate' WHERE `entry` = 9610012;
