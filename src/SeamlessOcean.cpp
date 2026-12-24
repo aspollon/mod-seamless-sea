@@ -29,8 +29,11 @@
 #include "TemporarySummon.h"
 #include "Vehicle.h"
 #include "WorldPacket.h"
+#include "World.h"
 #include "WorldScript.h"
+#include "StringFormat.h"
 #include <algorithm>
+#include <filesystem>
 #include <functional>
 #include <iterator>
 #include <mutex>
@@ -906,6 +909,38 @@ public:
     }
 };
 
+// The sea maps' server grids are copies of continent grids and of one open-sea grid; made here on the server's
+// own extracted maps, so no installer has to reach the server's data folder.
+struct SeaGrid { uint16 map; uint8 x, y; uint16 srcMap; uint8 srcX, srcY; };
+static SeaGrid const SeaGrids[] = {
+#include "SeaGrids.inc"
+};
+
+static void MakeSeaGrids()
+{
+    namespace fs = std::filesystem;
+    fs::path maps = fs::path(sWorld->GetDataPath()) / "maps";
+    auto name = [&](uint32 map, uint32 x, uint32 y) { return maps / Acore::StringFormat("{:03}{:02}{:02}.map", map, y, x); };
+    uint32 made = 0, missing = 0;
+    for (SeaGrid const& g : SeaGrids)
+    {
+        std::error_code ec;
+        fs::path to = name(g.map, g.x, g.y), from = name(g.srcMap, g.srcX, g.srcY);
+        if (!fs::exists(from, ec))
+        {
+            ++missing;
+            continue;
+        }
+        if (fs::exists(to, ec) && fs::file_size(to, ec) == fs::file_size(from, ec))
+            continue;
+        if (fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec))
+            ++made;
+        else
+            LOG_ERROR("module", "Seamless Sea: cannot write {} ({})", to.string(), ec.message());
+    }
+    LOG_INFO("server.loading", ">> Seamless Sea: {} sea grids made, {} without a source grid", made, missing);
+}
+
 class SeamlessOceanWorldScript : public WorldScript
 {
 public:
@@ -914,6 +949,7 @@ public:
 
     void OnStartup() override
     {
+        MakeSeaGrids();
         LoadBoundaries();
     }
 
