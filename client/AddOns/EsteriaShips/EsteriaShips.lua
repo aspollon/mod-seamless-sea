@@ -1659,3 +1659,9 @@ stock:SetScript("OnEvent", function()
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function() b:SetParent(HelpMicroButton:GetParent()) end)
 end)
+
+-- CoA: Hearth & Home's Ship tab opens the shipyard through this.
+function EsteriaShips_OpenShipyard()
+    if EsteriaShipyard and EsteriaShipyard:IsShown() then return end
+    send("yard", "open")
+end
