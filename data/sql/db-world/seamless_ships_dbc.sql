@@ -202,15 +202,10 @@ INSERT INTO `achievement_dbc` (`ID`, `Faction`, `Instance_Id`, `Supercedes`, `Ti
 (9937, -1, -1, 0, 'Davy Jones'' Locker', 16712190, 'Have your ship sunk.', 16712190, 15302, 5, 38, 0, 1696, 16712190, 0, 0),
 (9938, -1, -1, 0, 'Salvage Rights', 16712190, 'Salvage cargo from a wreck.', 16712190, 15302, 10, 39, 0, 202, 16712190, 0, 0),
 (9939, -1, -1, 0, 'Admiral', 16712190, 'Complete Galleon Captain, Old Salt, The Seven Seas, Bane of the Black Flag, Thunder of the Guns, Pride of the Fleet and Privateer.', 16712190, 15302, 50, 40, 0, 4145, 16712190, 0, 0);
-DELETE FROM `chartitles_dbc` WHERE `ID` IN (180, 181, 182, 183);
+-- CoA: titles 180-183 and every title bit but 191 are CoA's own, so only Admiral gives a title (236, bit 191).
+DELETE FROM `chartitles_dbc` WHERE `ID` = 236;
 INSERT INTO `chartitles_dbc` (`ID`, `Condition_ID`, `Name_Lang_enUS`, `Name_Lang_Mask`, `Name1_Lang_enUS`, `Name1_Lang_Mask`, `Mask_ID`) VALUES
-(180, 0, '%s the Circumnavigator', 16712190, '%s the Circumnavigator', 16712190, 145),
-(181, 0, '%s, Terror of the Seas', 16712190, '%s, Terror of the Seas', 16712190, 146),
-(182, 0, '%s the Dread Pirate', 16712190, '%s the Dread Pirate', 16712190, 147),
-(183, 0, 'Admiral %s', 16712190, 'Admiral %s', 16712190, 148);
+(236, 0, 'Admiral %s', 16712190, 'Admiral %s', 16712190, 191);
 DELETE FROM `achievement_reward` WHERE `ID` IN (9911, 9930, 9936, 9939);
 INSERT INTO `achievement_reward` (`ID`, `TitleA`, `TitleH`, `ItemID`, `Sender`, `Subject`, `Body`, `MailTemplateID`) VALUES
-(9911, 180, 180, 0, 0, '', '', 0),
-(9930, 181, 181, 0, 0, '', '', 0),
-(9936, 182, 182, 0, 0, '', '', 0),
-(9939, 183, 183, 0, 0, '', '', 0);
+(9939, 236, 236, 0, 0, '', '', 0);
