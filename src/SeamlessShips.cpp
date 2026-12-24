@@ -2648,8 +2648,28 @@ public:
 
         Position pos(player->GetPositionX(), player->GetPositionY(), liquid.Level, player->GetOrientation());
 
-        if (!SeamlessSpawnShip(player, pos, hull->entry))
-            chat.SendNotification("Your ship could not come.");
+        if (SeamlessSpawnShip(player, pos, hull->entry))
+            return true;
+
+        // CoA: at a dock the hull overlaps the planks or the shallows; try open water around the caller, bow first.
+        Map* map = player->GetMap();
+        for (float dist = 6.0f; dist <= 42.0f; dist += 6.0f)
+            for (uint32 step = 0; step < 16; ++step)
+            {
+                float angle = player->GetOrientation() + (step % 2 ? 1.0f : -1.0f) * float((step + 1) / 2) * float(M_PI) / 8.0f;
+                float x = player->GetPositionX() + dist * std::cos(angle);
+                float y = player->GetPositionY() + dist * std::sin(angle);
+                LiquidData there = map->GetLiquidData(player->GetPhaseMask(), x, y, liquid.Level + 2.0f, 2.0f,
+                    MAP_LIQUID_TYPE_WATER | MAP_LIQUID_TYPE_OCEAN);
+                if (there.Status == LIQUID_MAP_NO_WATER || std::abs(there.Level - liquid.Level) > 2.0f
+                    || there.Level - there.DepthLevel < hull->draft)
+                    continue;
+                Position spot(x, y, there.Level, angle);
+                if (SeamlessSpawnShip(player, spot, hull->entry))
+                    return true;
+            }
+
+        chat.SendNotification("Your ship could not come: no open water nearby. Try further out.");
 
         return true;
     }
