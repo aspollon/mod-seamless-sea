@@ -183,8 +183,15 @@ local function preview(parent)
     m:SetScript("OnUpdate", function(self, elapsed)
         if not self.path and not (RetailWorldShip and worldShips[self.entry]) then return end
         if not self.fitted then
-            self.fitted = RetailModelFit and RetailModelFit(self,self.zoom)
-            if not self.fitted then return end
+            if RetailModelFit then
+                self.fitted = RetailModelFit(self,self.zoom)
+                if not self.fitted then return end
+            else   -- CoA64 has no RetailModelFit: shrink the hull by its tier so the default camera sees all of it
+                local scale = ({0.22, 0.12, 0.07, 0.05, 0.035})[self.tier or 3] or 0.07
+                self:SetModelScale(scale * self.zoom)
+                self:SetPosition(0, 0, 0)
+                self.fitted = true
+            end
         end
         if self.dragX then
             local x = GetCursorPosition()
@@ -194,9 +201,9 @@ local function preview(parent)
         end
         self:SetFacing(self.facing)
     end)
-    m.Show2 = function(self, entry)
+    m.Show2 = function(self, entry, tier)
         if self.entry == entry then return end
-        self.entry, self.path = entry, entry and hullModels[entry-9610000]
+        self.entry, self.path, self.tier = entry, entry and hullModels[entry-9610000], tier
         self.zoom, self.facing, self.turned = 1, 0.75, false
         load(self)
     end
