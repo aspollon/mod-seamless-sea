@@ -860,48 +860,7 @@ end
 -- ------------------------------------------------------------------------------------------------ Ship button
 -- Shown while you are aboard (or beside) your ship: opens the Ship window. Drag to move; the spot is saved.
 local shipButton
--- CoA: aboard, the buttons sit in the vehicle bar's empty recess (ability slots 5 and 6).
-local function dockSlots()
-    local a, z = _G.VehicleMenuBarActionButton5, _G.VehicleMenuBarActionButton6
-    if not (VehicleMenuBar and VehicleMenuBar:IsShown() and a and z and a:GetLeft() and z:GetRight()) then return end
-    if (_G.VehicleMenuBarActionButton5Icon and a:IsShown() and HasAction and a.action and HasAction(a.action)) then return end
-    return a, z
-end
-
-local function sizeUndocked(b)
-    b:SetSize(44, 44); b.yard:SetSize(44, 44)
-    b.pilot:SetSize(104, 44); b.salvage:SetSize(90, 44)
-    b.pilot.label:SetFont(ES.FONT, 13); b.salvage.label:SetFont(ES.FONT, 12)
-end
-
-local function dockPilot(b)
-    local a, z = dockSlots()
-    if not a then
-        if b.docked then b.docked = nil; sizeUndocked(b); b:ClearAllPoints()
-            local pos = EsteriaShipsDB.button
-            if pos then b:SetPoint(pos[1], UIParent, pos[1], pos[2], pos[3]) else b:SetPoint("BOTTOM", UIParent, "BOTTOM", 90, 210) end
-        end
-        return false
-    end
-    local scale = a:GetEffectiveScale() / b:GetEffectiveScale()
-    local h = (a:GetHeight() or 36) * scale
-    local w = ((z:GetRight() - a:GetLeft()) * scale)
-    local gap = 3
-    local square = b.yard:IsShown() and 2 or 1
-    local barW = math.max(40, w - square * (h + gap))
-    b.docked = true
-    b:ClearAllPoints(); b:SetPoint("TOPLEFT", a, "TOPLEFT", 0, 0); b:SetSize(h, h)
-    b.yard:SetSize(h, h); b.yard:ClearAllPoints(); b.yard:SetPoint("LEFT", b, "RIGHT", gap, 0)
-    local right = b.yard:IsShown() and b.yard or b
-    local half = (h - gap) / 2
-    b.pilot:SetSize(barW, half); b.pilot:ClearAllPoints(); b.pilot:SetPoint("TOPLEFT", right, "TOPRIGHT", gap, 0)
-    b.salvage:SetSize(barW, half); b.salvage:ClearAllPoints(); b.salvage:SetPoint("BOTTOMLEFT", right, "BOTTOMRIGHT", gap, 0)
-    b.pilot.label:SetFont(ES.FONT, 9); b.salvage.label:SetFont(ES.FONT, 9)
-    return true
-end
-
 local function positionPilot(b)
-    if dockPilot(b) then return end
     -- Keep both labels outside the icons, even for a saved position at the edge.
     local left = b:GetLeft()
     if left and (left < 109 or left + 188 > UIParent:GetWidth()) then
@@ -921,8 +880,7 @@ local function refreshPilot()
     local active = ship and ship.autopilot == 1
     local driving = ship and ship.driving == 1
     shown(pilot, ship and ship.reachable == 1)
-    local sep = shipButton.docked and " " or "\n"
-    pilot.label:SetText(active and "Autopilot" .. sep .. "|cff8cda80ON|r" or driving and "Autopilot" .. sep .. "OFF" or "Take the helm")
+    pilot.label:SetText(active and "Autopilot\n|cff8cda80ON|r" or driving and "Autopilot\nOFF" or "Take the helm")
     pilot.tip = active and "Turn off autopilot and return to the helm."
         or driving and "Sail forward in deep water to engage autopilot and walk the deck."
         or "Return to the helm to resume steering."
@@ -978,17 +936,7 @@ SetSailing = function(on)
             self.poll = (self.poll or 0) + elapsed
             if self.poll >= 3 then self.poll = 0; send("state") end
         end)
-        local redock = CreateFrame("Frame")
-        redock:RegisterEvent("UNIT_ENTERED_VEHICLE"); redock:RegisterEvent("UNIT_EXITED_VEHICLE")
-        redock:SetScript("OnEvent", function(_, _, unit)
-            if unit == "player" and b:IsShown() then b.redockIn = 0.3 end
-        end)
-        redock:SetScript("OnUpdate", function(_, elapsed)
-            if not b.redockIn then return end
-            b.redockIn = b.redockIn - elapsed
-            if b.redockIn <= 0 then b.redockIn = nil; positionPilot(b); refreshPilot() end
-        end)
-        b:SetScript("OnDragStart", function(self) if not self.docked then self:StartMoving() end end)
+        b:SetScript("OnDragStart", b.StartMoving)
         b:SetScript("OnDragStop", function(self)
             self:StopMovingOrSizing()
             local left, bottom = self:GetLeft(), self:GetBottom()
