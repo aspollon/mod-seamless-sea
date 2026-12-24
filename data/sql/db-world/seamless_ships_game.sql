@@ -37,7 +37,7 @@ INSERT INTO `creature_template` SELECT * FROM `seamless_hull_tmp`;
 -- Pirates 9610050/9610051 (npc_seamless_pirate: passive, steers and fires by itself; health set by the script).
 DELETE FROM `creature_template` WHERE `entry` IN (9610050, 9610051);
 UPDATE `seamless_hull_tmp` SET `entry` = 9610050, `name` = 'Blackwater Sloop', `subname` = 'Pirates',
-    `VehicleId` = 0, `npcflag` = 0, `unit_flags` = 32768, `faction` = 14, `minlevel` = 80, `maxlevel` = 80,
+    `VehicleId` = 0, `npcflag` = 0, `unit_flags` = 32768, `faction` = 14, `minlevel` = 60, `maxlevel` = 60,
     `rank` = 1, `ScriptName` = 'npc_seamless_pirate', `speed_swim` = 5.0, `speed_run` = 3.4;
 INSERT INTO `creature_template` SELECT * FROM `seamless_hull_tmp`;
 UPDATE `seamless_hull_tmp` SET `entry` = 9610051, `name` = 'Blackwater Galleon', `speed_swim` = 4.4,

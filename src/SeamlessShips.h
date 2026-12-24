@@ -61,11 +61,12 @@ struct HullTier
 
 inline constexpr HullTier HullTiers[] =
 {
-    { 1, "Rowboat",  20, 0,            0,   0,  2500,  4, 0, 1, 0    }, // shortcut: free; give it from a quest later
-    { 2, "Longboat", 40, 250 * GOLD,   0,   0,  8000,  8, 0, 2, 0    },
-    { 3, "Sloop",    60, 1500 * GOLD,  25,  0,  20000, 16, 2, 3, 700  },
-    { 4, "Tier IV",  70, 7500 * GOLD,  75,  10, 40000, 24, 4, 3, 1000 },
-    { 5, "Tier V",   80, 25000 * GOLD, 200, 40, 80000, 32, 6, 4, 1400 }
+    // CoA ends at level 60 (Esteria: 20/40/60/70/80 and 250/1500/7500/25000 gold)
+    { 1, "Rowboat",  10, 0,            0,   0,  2500,  4, 0, 1, 0    }, // shortcut: free; give it from a quest later
+    { 2, "Longboat", 20, 100 * GOLD,   0,   0,  8000,  8, 0, 2, 0    },
+    { 3, "Sloop",    35, 500 * GOLD,   25,  0,  20000, 16, 2, 3, 700  },
+    { 4, "Tier IV",  50, 2500 * GOLD,  75,  10, 40000, 24, 4, 3, 1000 },
+    { 5, "Tier V",   60, 7500 * GOLD,  200, 40, 80000, 32, 6, 4, 1400 }
 };
 
 constexpr uint8 NoSeat = 0xFF;

@@ -12,7 +12,7 @@ local TIMBER_PRICE = 50000 -- copper per Salvaged Timber, sold in fives (Seamles
 -- What the state lines don't carry: base speed (creature speed_run x 7) and places aboard, gunners included
 -- (creature_template, tools/make_test_map.py and tools/stage_ships.py HULLS). Rigging ranks add 5% speed each.
 local TIER_INFO = {
-    [1] = { speed = 12, crew = 2, blurb = "A pair of oars and a plank to sit on. Free to every sailor from level 20." },
+    [1] = { speed = 12, crew = 2, blurb = "A pair of oars and a plank to sit on. Free to every sailor from level 10." },
     [2] = { speed = 16, crew = 7, blurb = "Longboats and canoes: quick, light and roomy enough for a small crew." },
     [3] = { speed = 27, crew = 8, blurb = "The first hulls with guns: fit up to two cannons at the Shipyard." },
     [4] = { speed = 28, crew = 8, blurb = "Fast, armed and armoured: four cannons and a hold for serious cargo." },
