@@ -1281,10 +1281,10 @@ namespace
         if (!tier || !IsSeaMap(ship->GetMapId()) || ship->HasAura(SPELL_FURL_SAILS) || urand(1, 100) > SeaWreckChancePct)
             return;
 
-        std::list<Creature*> near;
-        ship->GetCreatureListWithEntryInGrid(near, WreckEntry, SeaWreckSpacing);
+        std::list<Creature*> wrecks;
+        ship->GetCreatureListWithEntryInGrid(wrecks, WreckEntry, SeaWreckSpacing);
 
-        if (!near.empty())
+        if (!wrecks.empty())
             return;
 
         float angle = ship->GetOrientation() + frand(-1.2f, 1.2f);
