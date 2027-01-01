@@ -11,6 +11,7 @@
 #include "Chat.h"
 #include "GameTime.h"
 #include "CommandScript.h"
+#include "Config.h"
 #include "Creature.h"
 #include "CreatureScript.h"
 #include "DatabaseEnv.h"
@@ -137,6 +138,19 @@ namespace
                 f[6].Get<float>(), f[7].Get<float>(), f[8].Get<float>(), f[9].Get<float>(), f[10].Get<float>() };
             Boundaries[BoundaryKey(b.fromMap, f[1].Get<uint8>(), f[2].Get<uint8>())] = b;
         } while (result->NextRow());
+
+        // The Western Sea's far edge leads straight to the waters of Kalimdor and back. The Central Sea between them
+        // is 24,500 yards of open water without an island: half of the way from Stormwind to Theramore.
+        if (sConfigMgr->GetOption<bool>("SeamlessSea.ShortCrossing", true))
+        {
+            constexpr float Shift = 32533.333f; // the same as round the world's back, 1462 <-> 1461
+            for (auto& [key, b] : Boundaries)
+                if (b.toMap == 1466 && (b.fromMap == 1461 || b.fromMap == 1462))
+                {
+                    b.toMap = b.fromMap == 1461 ? 1462 : 1461;
+                    b.dy = b.fromMap == 1461 ? -Shift : Shift;
+                }
+        }
 
         LOG_INFO("module.seamless", "Seamless Ocean: loaded {} boundary tiles", Boundaries.size());
     }

@@ -30,6 +30,9 @@ with his permission. The sea, the ships, the decks and the tools are his work.
 | Sea maps for the server | `src/SeaGrids.inc` | the server copies its own continent grids into the sea maps at start-up |
 | Client | the CoA64 exe | the seamless handoff, kept objects, horizon water, barrier and ocean floor are ported (Dec 2026); ship controls and deck customization (Esteria's Extensions) are still to come |
 
+From Stormwind to Kalimdor sail due west. With `SeamlessSea.ShortCrossing = 1` (`mod_seamless_sea.conf`, the default)
+that is about 24,000 yards of water; with 0 the way also leads through the Central Sea, about 49,000 yards.
+
 Left out for now: the Great Sea islands (`tools/islands/`, they need Esteria's island maps), and Esteria's digital
 inventory (the ship's hold takes items from bags only).
 

@@ -1,0 +1,13 @@
+[worldserver]
+
+########################################
+# Seamless Sea
+########################################
+#
+#    SeamlessSea.ShortCrossing
+#        Description: 1 = between the Eastern Kingdoms and Kalimdor the Western Sea leads straight to the waters of
+#                     Kalimdor and back, about 24,000 yards from coast to coast.
+#                     0 = through the Central Sea as well, about 49,000 yards, most of it without land in sight.
+#        Default:     1
+
+SeamlessSea.ShortCrossing = 1
